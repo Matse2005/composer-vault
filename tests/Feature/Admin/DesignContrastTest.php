@@ -34,7 +34,7 @@ function contrastRatio(string $first, string $second): float
     return (max($a, $b) + 0.05) / (min($a, $b) + 0.05);
 }
 
-it('keeps every text token pair at WCAG AA contrast in light and dark', function (string $selector) {
+it('keeps every text token pair at WCAG AA contrast', function (string $selector) {
     $tokens = designTokens($selector);
 
     $pairs = [
@@ -59,4 +59,4 @@ it('keeps every text token pair at WCAG AA contrast in light and dark', function
     }
 
     expect($failures)->toBe([]);
-})->with([':root', '.dark']);
+})->with([':root']);

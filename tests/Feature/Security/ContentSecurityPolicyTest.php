@@ -107,12 +107,10 @@ it('uses the nonce of the header in the Vite, Livewire and Flux script tags', fu
         ->toMatch('/<script[^>]*src="[^"]*flux[^"]*"[^>]*nonce="'.$nonce.'"/');
 })->with(['login page' => ['/login', false], 'dashboard' => ['/dashboard', true]]);
 
-it('puts the nonce on the Flux appearance style and script', function () {
+it('does not emit the Flux appearance script while the interface is light only', function () {
     $response = $this->get('/login');
-    $nonce = headerNonce($response);
 
-    expect($response->getContent())->toContain('<style nonce="'.$nonce.'">')
-        ->and($response->getContent())->toMatch('/<script nonce="'.$nonce.'">\s*window\.Flux/');
+    expect($response->getContent())->not->toMatch('/<script[^>]*>\s*window\.Flux/');
 });
 
 it('has no inline event handler or javascript url in the pages', function (string $page, bool $signedIn) {

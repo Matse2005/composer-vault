@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Actions\Vault\DeleteCredential;
 use App\Actions\Vault\MoveCredential;
@@ -117,7 +117,7 @@ new #[Title('Credential')] class extends Component {
     </form>
 
     @if ($this->otherProjects->isNotEmpty())
-        <form wire:submit="move" class="space-y-4 rounded-panel border border-border p-5">
+        <form wire:submit="move" class="space-y-4 rounded-panel border border-border bg-surface shadow-sm p-5">
             <flux:heading size="lg" level="2">{{ __('Move to another project') }}</flux:heading>
             <flux:text>{{ __('The secret moves with the credential and stays unchanged. The target project must not have a credential for this host yet.') }}</flux:text>
 
@@ -133,7 +133,7 @@ new #[Title('Credential')] class extends Component {
         </form>
     @endif
 
-    <div class="space-y-4 rounded-panel border border-danger/30 p-5">
+    <div class="space-y-4 rounded-panel border border-danger/30 bg-surface p-5">
         <flux:heading size="lg" level="2">{{ __('Delete credential') }}</flux:heading>
         <flux:text>{{ __('Servers that fetch this project stop receiving this credential.') }}</flux:text>
 

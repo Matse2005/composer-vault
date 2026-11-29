@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Actions\Vault\DeleteAccessToken;
 use App\Actions\Vault\RegenerateAccessToken;
@@ -153,7 +153,7 @@ new #[Title('Token')] class extends Component {
         @if ($this->recentLogs->isEmpty())
             <flux:text>{{ __('This token has not been used yet.') }}</flux:text>
         @else
-            <div class="overflow-x-auto rounded-panel border border-border">
+            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
                 <table class="w-full text-start text-sm">
                     <thead class="bg-surface-sunken text-ink-muted">
                         <tr>
@@ -178,7 +178,7 @@ new #[Title('Token')] class extends Component {
         @endif
     </div>
 
-    <div class="space-y-4 rounded-panel border border-border p-5">
+    <div class="space-y-4 rounded-panel border border-border bg-surface shadow-sm p-5">
         <flux:heading size="lg" level="2">{{ __('Token actions') }}</flux:heading>
 
         <div class="flex flex-wrap gap-2">

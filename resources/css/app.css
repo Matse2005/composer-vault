@@ -6,7 +6,8 @@
 @source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* The interface is light only for now: the dark variant never matches, in Flux or in the views. */
+@custom-variant dark (&:where(.vault-dark-off, .vault-dark-off *));
 
 @font-face {
     font-family: 'Instrument Sans';
@@ -26,7 +27,7 @@
 
 /*
  * Design tokens. The names follow the design system, so design and code can be searched against each other.
- * The values switch with the .dark class, the starter kit's mechanism.
+ * Light only for now.
  */
 :root {
     --vault-accent: #155e75;
@@ -48,28 +49,6 @@
     --vault-warning-soft: #fdf6e3;
     --vault-danger: #b91c1c;
     --vault-danger-soft: #fdecec;
-}
-
-.dark {
-    --vault-accent: #67c6dd;
-    --vault-accent-content: #7dd3e8;
-    --vault-accent-foreground: #082f38;
-    --vault-accent-soft: #10282f;
-    --vault-surface: #171717;
-    --vault-surface-sunken: #0a0a0a;
-    --vault-surface-raised: #262626;
-    --vault-surface-hover: #212121;
-    --vault-border: #303030;
-    --vault-border-strong: #404040;
-    --vault-ink: #fafafa;
-    --vault-ink-muted: #a3a3a3;
-    --vault-ink-subtle: #8f8f8f;
-    --vault-success: #4ade80;
-    --vault-success-soft: #11291a;
-    --vault-warning: #facc15;
-    --vault-warning-soft: #2a2410;
-    --vault-danger: #f87171;
-    --vault-danger-soft: #2e1515;
 }
 
 @theme {
@@ -136,6 +115,26 @@
     ::file-selector-button {
         border-color: var(--vault-border);
     }
+}
+
+html {
+    color-scheme: light;
+}
+
+/* Sidebar: the selected item sits on accent-soft, as in the design, not on a white card. */
+[data-flux-sidebar-item][data-current] {
+    background-color: var(--vault-accent-soft);
+    border-color: transparent;
+    box-shadow: none;
+    font-weight: 500;
+}
+
+[data-flux-sidebar-item]:not([data-current]) {
+    color: var(--vault-ink);
+}
+
+[data-flux-sidebar-item]:not([data-current]):hover {
+    background-color: var(--vault-surface-hover);
 }
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {

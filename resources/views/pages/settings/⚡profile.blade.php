@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Concerns\ProfileValidationRules;
 /* @chisel-email-verification */
@@ -103,7 +103,7 @@ new #[Title('Profile settings')] class extends Component {
                         </flux:text>
 
                         @if (session('status') === 'verification-link-sent')
-                            <flux:text class="mt-2 font-medium !dark:text-green-400 !text-success">
+                            <flux:text class="mt-2 font-medium !text-success">
                                 {{ __('A new verification link has been sent to your email address.') }}
                             </flux:text>
                         @endif

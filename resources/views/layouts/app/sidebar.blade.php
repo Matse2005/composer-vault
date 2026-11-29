@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-surface text-ink">
+    <body class="min-h-screen bg-surface-sunken text-ink">
         <flux:sidebar sticky collapsible="mobile" class="print:hidden border-e border-border bg-surface-sunken">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
@@ -13,21 +13,22 @@
             <livewire:global-search />
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Vault')" class="grid">
+                <flux:sidebar.group class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-                    @can('projects.view')
-                    <flux:sidebar.item icon="folder" :href="route('projects.index')" :current="request()->routeIs('projects.*')" wire:navigate>
-                        {{ __('Projects') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('projects.view')
-                        @foreach (app(App\Vault\Navigation\RecentProjects::class)->forUser(auth()->user()) as $recentProject)
-                            <flux:sidebar.item :href="route('projects.show', $recentProject)" :current="request()->is('projects/'.$recentProject->id.'*')" wire:navigate class="ps-4" data-test="recent-project">{{ $recentProject->name }}</flux:sidebar.item>
-                        @endforeach
-                    @endcan
                 </flux:sidebar.group>
+
+                @can('projects.view')
+                <flux:sidebar.group :heading="__('Projects')" class="grid">
+                    @foreach (app(App\Vault\Navigation\RecentProjects::class)->forUser(auth()->user()) as $recentProject)
+                        <flux:sidebar.item icon="folder" :href="route('projects.show', $recentProject)" :current="request()->is('projects/'.$recentProject->id.'*')" wire:navigate data-test="recent-project">{{ $recentProject->name }}</flux:sidebar.item>
+                    @endforeach
+                    <flux:sidebar.item icon="bars-3" :href="route('projects.index')" :current="request()->routeIs('projects.index', 'projects.create')" wire:navigate>
+                        {{ __('All projects') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
+                @endcan
 
                 <flux:sidebar.group :heading="__('Activity')" class="grid">
                     @can('logs.view')

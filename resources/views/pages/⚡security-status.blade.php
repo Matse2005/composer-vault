@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Vault\Health\HealthRunner;
 use Livewire\Attributes\Computed;
@@ -48,7 +48,7 @@ new #[Title('Security status')] class extends Component {
     </div>
 
     @if ($this->report === null)
-        <div class="rounded-panel border border-dashed border-border-strong p-10 text-center">
+        <div class="rounded-panel border border-dashed border-border-strong bg-surface p-10 text-center">
             <flux:text>{{ __('No checks have run yet. Run them now, or wait for the scheduler.') }}</flux:text>
         </div>
     @else
@@ -56,7 +56,7 @@ new #[Title('Security status')] class extends Component {
             {{ __('Last run :time', ['time' => $this->report['finished_at']->diffForHumans()]) }}
         </flux:text>
 
-        <div class="overflow-x-auto rounded-panel border border-border">
+        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
             <table class="w-full text-start text-sm">
                 <thead class="bg-surface-sunken text-ink-muted">
                     <tr>

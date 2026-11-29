@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Actions\Vault\CompleteAccessReview;
 use App\Models\AccessReview;
@@ -69,7 +69,7 @@ new #[Title('Access review')] class extends Component {
 
     <div class="space-y-3">
         <flux:heading size="lg" level="2">{{ __('Admins') }}</flux:heading>
-        <div class="overflow-x-auto rounded-panel border border-border">
+        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
             <table class="w-full text-start text-sm">
                 <thead class="bg-surface-sunken text-ink-muted">
                     <tr>
@@ -130,7 +130,7 @@ new #[Title('Access review')] class extends Component {
     </div>
 
     @can('compliance.manage')
-        <form wire:submit="complete" class="space-y-4 rounded-panel border border-border p-5">
+        <form wire:submit="complete" class="space-y-4 rounded-panel border border-border bg-surface shadow-sm p-5">
             <flux:heading size="lg" level="2">{{ __('Complete the review') }}</flux:heading>
             <flux:textarea wire:model="notes" rows="4" :label="__('Notes')" :description="__('Notes are not written to the audit log. Keep names out of them when you can.')" />
             <flux:button type="submit" variant="primary">{{ __('Complete review') }}</flux:button>

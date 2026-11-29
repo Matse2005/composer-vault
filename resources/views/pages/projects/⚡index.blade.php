@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Models\AccessLog;
 use App\Models\Project;
@@ -78,7 +78,7 @@ new #[Title('Projects')] class extends Component {
     <flux:input wire:model.live.debounce.300ms="search" :aria-label="__('Search projects')" icon="magnifying-glass" :placeholder="__('Search on name or slug')" clearable />
 
     @if ($this->projects->isEmpty())
-        <div class="rounded-panel border border-dashed border-border-strong p-10 text-center">
+        <div class="rounded-panel border border-dashed border-border-strong bg-surface p-10 text-center">
             @if (trim($search) !== '')
                 <flux:text>{{ __('No projects match your search.') }}</flux:text>
             @else
@@ -93,7 +93,7 @@ new #[Title('Projects')] class extends Component {
             @endif
         </div>
     @else
-        <div class="overflow-x-auto rounded-panel border border-border">
+        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
             <table class="w-full text-start text-sm">
                 <thead class="bg-surface-sunken text-ink-muted">
                     <tr>

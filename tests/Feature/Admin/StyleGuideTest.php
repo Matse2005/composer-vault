@@ -21,17 +21,18 @@ it('renders every colour token of the design system in the style guide view', fu
     }
 });
 
-it('defines a light and a dark value for every colour token', function () {
+it('is light only: one set of colour tokens and no dark class on any layout', function () {
     $css = file_get_contents(resource_path('css/app.css'));
 
     preg_match('/:root \{(.*?)\}/s', $css, $light);
-    preg_match('/\.dark \{(.*?)\}/s', $css, $dark);
-
     preg_match_all('/--vault-[a-z-]+(?=:)/', $light[1], $lightNames);
-    preg_match_all('/--vault-[a-z-]+(?=:)/', $dark[1], $darkNames);
 
     expect($lightNames[0])->not->toBeEmpty()
-        ->and($darkNames[0])->toBe($lightNames[0]);
+        ->and($css)->not->toContain('.dark {');
+
+    foreach (glob(resource_path('views/layouts/{app,auth}/*.blade.php'), GLOB_BRACE) as $layout) {
+        expect(file_get_contents($layout))->not->toContain('class="dark"');
+    }
 });
 
 it('self-hosts the fonts with their licences', function () {

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Actions\Vault\DeleteProject;
 use App\Actions\Vault\UpdateProject;
@@ -205,7 +205,7 @@ new #[Title('Project')] class extends Component {
             <flux:heading size="lg" level="2">{{ __('Server tokens') }}</flux:heading>
 
             @forelse ($this->tokens as $token)
-                <div wire:key="token-{{ $token->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border px-4 py-3">
+                <div wire:key="token-{{ $token->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-surface shadow-sm px-4 py-3">
                     <div>
                         @can('tokens.manage')
                             <flux:link :href="route('tokens.show', [$this->project, $token])" wire:navigate class="font-medium">{{ $token->name }}</flux:link>
@@ -281,7 +281,7 @@ new #[Title('Project')] class extends Component {
             <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
         </form>
 
-        <div class="space-y-4 rounded-panel border border-danger/30 p-5">
+        <div class="space-y-4 rounded-panel border border-danger/30 bg-surface p-5">
             <flux:heading size="lg" level="2">{{ __('Delete project') }}</flux:heading>
             <flux:text>{{ __('The credentials and the server tokens of this project are deleted with it.') }}</flux:text>
 

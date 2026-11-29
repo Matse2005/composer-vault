@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Models\AuditEntry;
 use App\Vault\Settings\SettingsRegistry;
@@ -69,7 +69,7 @@ new #[Title('Settings history')] class extends Component {
     <flux:error name="restore" />
 
     @forelse ($this->entries as $entry)
-        <div wire:key="entry-{{ $entry->sequence }}" class="space-y-2 rounded-panel border border-border p-4">
+        <div wire:key="entry-{{ $entry->sequence }}" class="space-y-2 rounded-panel border border-border bg-surface shadow-sm p-4">
             <div class="text-sm text-ink-muted" title="{{ $entry->created_at }}">#{{ $entry->sequence }}, {{ $entry->created_at?->diffForHumans() }}</div>
             @foreach ((array) ($entry->properties['changes'] ?? []) as $key => $change)
                 <div wire:key="change-{{ $entry->sequence }}-{{ $key }}" class="flex flex-wrap items-center justify-between gap-2 text-sm">

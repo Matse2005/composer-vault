@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Actions\Vault\ChangeAdminRole;
 use App\Actions\Vault\DeactivateAdmin;
@@ -231,7 +231,7 @@ new #[Title('Admins')] class extends Component {
     <div class="space-y-4">
         <flux:heading size="lg" level="2">{{ __('Active admins') }}</flux:heading>
 
-        <div class="overflow-x-auto rounded-panel border border-border">
+        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
             <table class="w-full text-start text-sm">
                 <thead class="bg-surface-sunken text-ink-muted">
                     <tr>
@@ -310,7 +310,7 @@ new #[Title('Admins')] class extends Component {
         @if ($this->invitations->isEmpty())
             <flux:text>{{ __('There are no pending invitations.') }}</flux:text>
         @else
-            <div class="overflow-x-auto rounded-panel border border-border">
+            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
                 <table class="w-full text-start text-sm">
                     <thead class="bg-surface-sunken text-ink-muted">
                         <tr>
@@ -349,7 +349,7 @@ new #[Title('Admins')] class extends Component {
         <div class="space-y-4">
             <flux:heading size="lg" level="2">{{ __('Deactivated admins') }}</flux:heading>
 
-            <div class="overflow-x-auto rounded-panel border border-border">
+            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
                 <table class="w-full text-start text-sm">
                     <thead class="bg-surface-sunken text-ink-muted">
                         <tr>

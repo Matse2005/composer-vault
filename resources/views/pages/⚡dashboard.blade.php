@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Enums\AccessResult;
 use App\Models\AccessLog;
@@ -92,7 +92,7 @@ new #[Title('Dashboard')] class extends Component {
         @if ($this->recentFailures->isEmpty())
             <flux:text>{{ __('No failed API requests.') }}</flux:text>
         @else
-            <div class="overflow-x-auto rounded-panel border border-border">
+            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
                 <table class="w-full text-start text-sm">
                     <thead class="bg-surface-sunken text-ink-muted">
                         <tr>

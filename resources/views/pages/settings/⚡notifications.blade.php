@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Enums\AlertRule;
 use App\Vault\Settings\VaultSettings;
@@ -278,7 +278,7 @@ new #[Title('Notifications')] class extends Component {
                 {{ $this->hasChannel() ? __('Each active rule fires at most once an hour for the same subject.') : __('No channel is set, so no alert is sent.') }}
             </flux:text>
 
-            <ul class="divide-y divide-border rounded-panel border border-border">
+            <ul class="divide-y divide-border rounded-panel border border-border bg-surface shadow-sm">
                 @foreach ($this->alertRules() as $rule)
                     <li class="flex items-start justify-between gap-4 px-4 py-3" wire:key="rule-{{ $rule->value }}">
                         <div>

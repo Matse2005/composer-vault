@@ -1,6 +1,6 @@
 @props(['title', 'text' => null, 'icon' => 'inbox'])
 
-<div {{ $attributes->class('rounded-panel border border-dashed border-border-strong p-10 text-center') }}>
+<div {{ $attributes->class('rounded-panel border border-dashed border-border-strong bg-surface p-10 text-center') }}>
     <flux:icon :name="$icon" class="mx-auto size-6 text-ink-subtle" />
     <flux:heading class="mt-2">{{ $title }}</flux:heading>
     @if ($text)

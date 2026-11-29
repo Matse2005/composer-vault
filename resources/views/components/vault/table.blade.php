@@ -1,6 +1,6 @@
 @props(['empty' => null])
 
-<div {{ $attributes->class('overflow-x-auto rounded-panel border border-border') }}>
+<div {{ $attributes->class('overflow-x-auto rounded-panel border border-border bg-surface shadow-sm') }}>
     <table class="w-full text-start text-small">
         @isset($head)
             <thead class="bg-surface-sunken text-ink-muted">

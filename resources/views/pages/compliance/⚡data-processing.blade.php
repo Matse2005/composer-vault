@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Vault\Settings\VaultSettings;
 use Livewire\Attributes\Title;
@@ -63,7 +63,7 @@ new #[Title('Data processing')] class extends Component {
         </flux:text>
     </div>
 
-    <div class="overflow-x-auto rounded-panel border border-border">
+    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
         <table class="w-full text-start text-sm">
             <thead class="bg-surface-sunken text-ink-muted">
                 <tr>

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Vault\Compliance\ComplianceReport;
 use Livewire\Attributes\Title;
@@ -32,7 +32,7 @@ new #[Title('Compliance report')] class extends Component {
         <flux:button class="print:hidden" icon="printer" x-on:click="window.print()">{{ __('Print') }}</flux:button>
     </div>
 
-    <div class="overflow-x-auto rounded-panel border border-border">
+    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
         <table class="w-full text-start text-sm">
             <thead class="bg-surface-sunken text-ink-muted">
                 <tr>
