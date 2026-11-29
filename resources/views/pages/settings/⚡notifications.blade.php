@@ -195,9 +195,9 @@ new #[Title('Notifications')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-3xl space-y-8">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('Notifications') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Notifications') }}</flux:heading>
         <flux:text class="mt-2">{{ __('Where failing health checks and security alerts are sent. Messages hold rule names, times, addresses and IDs, never a secret. Slack messages never hold a name or email address.') }}</flux:text>
     </div>
 
@@ -306,4 +306,4 @@ new #[Title('Notifications')] class extends Component {
         <flux:button wire:click="sendTestMail" icon="envelope">{{ __('Send test mail') }}</flux:button>
         <flux:button wire:click="sendTestSlack" icon="chat-bubble-left">{{ __('Send test message') }}</flux:button>
     </div>
-</section>
+</x-vault.settings-layout>

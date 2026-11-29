@@ -74,9 +74,9 @@ new #[Title('Retention')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('Retention') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Retention') }}</flux:heading>
         <flux:text class="mt-2">
             {{ __('How long each kind of data is kept. A nightly task deletes what is older. The minimums protect against losing evidence by accident; they are not legal requirements, and the right period is your decision.') }}
         </flux:text>
@@ -119,4 +119,4 @@ new #[Title('Retention')] class extends Component {
             </div>
         </form>
     </flux:modal>
-</section>
+</x-vault.settings-layout>

@@ -46,9 +46,9 @@ new #[Title('Organisation')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('Organisation') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Organisation') }}</flux:heading>
         <flux:text class="mt-2">{{ __('These details appear on the compliance pages. The contact addresses are not written to the audit log.') }}</flux:text>
     </div>
 
@@ -59,4 +59,4 @@ new #[Title('Organisation')] class extends Component {
 
         <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
     </form>
-</section>
+</x-vault.settings-layout>

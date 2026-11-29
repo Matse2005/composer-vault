@@ -49,9 +49,9 @@ new #[Title('API')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('API') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('API') }}</flux:heading>
         <flux:text class="mt-2">{{ __('Limits for the endpoint that servers and pipelines use to fetch credentials.') }}</flux:text>
     </div>
 
@@ -70,4 +70,4 @@ new #[Title('API')] class extends Component {
 
         <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
     </form>
-</section>
+</x-vault.settings-layout>

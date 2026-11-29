@@ -44,9 +44,9 @@ new #[Title('Policies')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('Policies') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Policies') }}</flux:heading>
         <flux:text class="mt-2">{{ __('Rules that the vault enforces or reminds you of. Leave a field empty for no limit.') }}</flux:text>
     </div>
 
@@ -62,4 +62,4 @@ new #[Title('Policies')] class extends Component {
 
         <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
     </form>
-</section>
+</x-vault.settings-layout>

@@ -113,9 +113,9 @@ new #[Title('Security')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('Security') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Security') }}</flux:heading>
         <flux:text class="mt-2">{{ __('Limits that apply to every admin. They narrow the window in which a person who left can still use the vault.') }}</flux:text>
     </div>
 
@@ -195,4 +195,4 @@ new #[Title('Security')] class extends Component {
             </div>
         </div>
     </flux:modal>
-</section>
+</x-vault.settings-layout>

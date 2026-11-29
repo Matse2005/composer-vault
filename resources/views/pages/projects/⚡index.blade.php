@@ -65,17 +65,26 @@ new #[Title('Projects')] class extends Component {
 }; ?>
 
 <section class="w-full space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <flux:heading size="xl" level="1">{{ __('Projects') }}</flux:heading>
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div class="space-y-1">
+            <h1 class="text-title font-semibold">{{ __('Projects') }}</h1>
+            <p class="text-ink-muted">{{ __('Each project holds its own credentials and server tokens, like a folder.') }}</p>
+        </div>
 
-        @can('projects.manage')
-        <flux:button variant="primary" icon="plus" :href="route('projects.create')" wire:navigate>
-            {{ __('New project') }}
-        </flux:button>
-        @endcan
-    </div>
-
-    <flux:input wire:model.live.debounce.300ms="search" :aria-label="__('Search projects')" icon="magnifying-glass" :placeholder="__('Search on name or slug')" clearable />
+        <div class="flex flex-wrap gap-2">
+            <flux:input wire:model.live.debounce.300ms="search" :aria-label="__('Search projects')" icon="magnifying-glass" :placeholder="__('Filter by name or slug')" clearable class="w-60" />
+            <flux:select wire:change="sort($event.target.value)" :aria-label="__('Sort projects')" class="w-40">
+                <option value="name" @selected($sortBy === 'name')>{{ __('Sort by name') }}</option>
+                <option value="slug" @selected($sortBy === 'slug')>{{ __('Sort by slug') }}</option>
+                <option value="updated_at" @selected($sortBy === 'updated_at')>{{ __('Sort by updated') }}</option>
+            </flux:select>
+            @can('projects.manage')
+            <flux:button variant="primary" icon="plus" :href="route('projects.create')" wire:navigate>
+                {{ __('New project') }}
+            </flux:button>
+            @endcan
+        </div>
+    </header>
 
     @if ($this->projects->isEmpty())
         <div class="rounded-panel border border-dashed border-border-strong bg-surface p-10 text-center">
@@ -93,39 +102,28 @@ new #[Title('Projects')] class extends Component {
             @endif
         </div>
     @else
-        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-            <table class="w-full text-start text-sm">
-                <thead class="bg-surface-sunken text-ink-muted">
-                    <tr>
-                        <th class="px-4 py-2 text-start font-medium">
-                            <button type="button" wire:click="sort('name')" class="cursor-pointer font-medium">{{ __('Name') }}</button>
-                        </th>
-                        <th class="px-4 py-2 text-start font-medium">
-                            <button type="button" wire:click="sort('slug')" class="cursor-pointer font-medium">{{ __('Slug') }}</button>
-                        </th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Credentials') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Tokens') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Last fetch') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">
-                            <button type="button" wire:click="sort('updated_at')" class="cursor-pointer font-medium">{{ __('Updated') }}</button>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    @foreach ($this->projects as $project)
-                        <tr wire:key="project-{{ $project->id }}">
-                            <td class="px-4 py-2">
-                                <flux:link :href="route('projects.show', $project)" wire:navigate>{{ $project->name }}</flux:link>
-                            </td>
-                            <td class="px-4 py-2 font-mono text-xs">{{ $project->slug }}</td>
-                            <td class="px-4 py-2">{{ $project->credentials_count }}</td>
-                            <td class="px-4 py-2">{{ $project->access_tokens_count }}</td>
-                            <td class="px-4 py-2">{{ $project->last_fetch_at ? Illuminate\Support\Carbon::parse($project->last_fetch_at)->diffForHumans() : __('Never') }}</td>
-                            <td class="px-4 py-2" title="{{ $project->updated_at }}">{{ $project->updated_at?->diffForHumans() }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+        <div class="grid gap-4" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));" data-test="project-cards">
+            @foreach ($this->projects as $project)
+                <a wire:key="project-{{ $project->id }}" href="{{ route('projects.show', $project) }}" wire:navigate class="flex flex-col gap-3.5 rounded-panel border border-border bg-surface p-4 text-ink no-underline shadow-sm hover:border-border-strong">
+                    <div class="flex items-center gap-3">
+                        <span class="flex size-9 flex-none items-center justify-center rounded-card bg-accent-soft text-accent">
+                            <flux:icon.folder class="size-5" />
+                        </span>
+                        <div class="flex min-w-0 flex-col">
+                            <span class="truncate text-heading font-semibold">{{ $project->name }}</span>
+                            <span class="truncate font-mono text-caption text-ink-subtle">{{ $project->slug }}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 text-small text-ink-muted">
+                        <span>{{ trans_choice(':count credential|:count credentials', $project->credentials_count) }}</span>
+                        <span>{{ trans_choice(':count server token|:count server tokens', $project->access_tokens_count) }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 border-t border-border pt-3 text-small text-ink-subtle">
+                        <span class="size-2 rounded-full {{ $project->last_fetch_at ? 'bg-success' : 'bg-ink-subtle/60' }}"></span>
+                        <span>{{ $project->last_fetch_at ? __('Last fetch :time', ['time' => Illuminate\Support\Carbon::parse($project->last_fetch_at)->diffForHumans()]) : __('Never fetched') }}</span>
+                    </div>
+                </a>
+            @endforeach
         </div>
 
         <flux:pagination :paginator="$this->projects" />

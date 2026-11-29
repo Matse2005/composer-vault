@@ -54,51 +54,11 @@
                         {{ __('Roles') }}
                     </flux:sidebar.item>
                     @endcan
-                    @can('approval.manage')
-                    <flux:sidebar.item icon="check-badge" :href="route('settings.approvals')" :current="request()->routeIs('settings.approvals')" wire:navigate>
-                        {{ __('Approvals') }}
+                    @if ($settingsRoute = app(App\Vault\Navigation\SettingsSections::class)->firstRoute(auth()->user()))
+                    <flux:sidebar.item icon="cog-6-tooth" :href="route($settingsRoute)" :current="request()->routeIs('settings.*') && ! request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')" wire:navigate data-test="settings-link">
+                        {{ __('Settings') }}
                     </flux:sidebar.item>
-                    @endcan
-                    @can('settings.api')
-                    <flux:sidebar.item icon="code-bracket" :href="route('settings.api')" :current="request()->routeIs('settings.api')" wire:navigate>
-                        {{ __('API') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.any')
-                    <flux:sidebar.item icon="clock" :href="route('settings.history')" :current="request()->routeIs('settings.history')" wire:navigate>
-                        {{ __('Settings history') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.organisation')
-                    <flux:sidebar.item icon="building-office" :href="route('settings.organisation')" :current="request()->routeIs('settings.organisation')" wire:navigate>
-                        {{ __('Organisation') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.sso')
-                    <flux:sidebar.item icon="identification" :href="route('settings.sso')" :current="request()->routeIs('settings.sso')" wire:navigate>
-                        {{ __('Single sign-on') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.security')
-                    <flux:sidebar.item icon="clock" :href="route('settings.access')" :current="request()->routeIs('settings.access')" wire:navigate>
-                        {{ __('Access policy') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.retention')
-                    <flux:sidebar.item icon="archive-box" :href="route('settings.retention')" :current="request()->routeIs('settings.retention')" wire:navigate>
-                        {{ __('Retention') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.policies')
-                    <flux:sidebar.item icon="scale" :href="route('settings.policies')" :current="request()->routeIs('settings.policies')" wire:navigate>
-                        {{ __('Policies') }}
-                    </flux:sidebar.item>
-                    @endcan
-                    @can('settings.notifications')
-                    <flux:sidebar.item icon="bell-alert" :href="route('settings.notifications')" :current="request()->routeIs('settings.notifications')" wire:navigate>
-                        {{ __('Notifications') }}
-                    </flux:sidebar.item>
-                    @endcan
+                    @endif
                     @can('logs.view')
                     <flux:sidebar.item icon="shield-exclamation" :href="route('security-status')" :current="request()->routeIs('security-status')" wire:navigate>
                         {{ __('Security status') }}

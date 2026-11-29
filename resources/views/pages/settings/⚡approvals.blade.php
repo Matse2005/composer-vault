@@ -72,9 +72,9 @@ new #[Title('Approvals')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-4xl space-y-8">
+<x-vault.settings-layout :card="false">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Approvals') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Approvals') }}</flux:heading>
         <flux:text class="mt-2">{{ __('Critical changes wait here for an Owner other than the one who proposed them. A change that nobody decides within 24 hours expires.') }}</flux:text>
     </div>
 
@@ -115,4 +115,4 @@ new #[Title('Approvals')] class extends Component {
             <flux:text>{{ __('No change was decided yet.') }}</flux:text>
         @endforelse
     </div>
-</section>
+</x-vault.settings-layout>

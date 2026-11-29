@@ -60,9 +60,9 @@ new #[Title('Settings history')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-5xl space-y-6">
+<x-vault.settings-layout :card="false">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Settings history') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Settings history') }}</flux:heading>
         <flux:text class="mt-2">{{ __('Every change of a setting with the old and the new value. Contact details and secrets are never shown. Restoring a value is a normal change: it needs the same permission and is audited.') }}</flux:text>
     </div>
 
@@ -85,4 +85,4 @@ new #[Title('Settings history')] class extends Component {
     @endforelse
 
     {{ $this->entries->links() }}
-</section>
+</x-vault.settings-layout>

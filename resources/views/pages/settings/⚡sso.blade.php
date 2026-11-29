@@ -112,9 +112,9 @@ new #[Title('Single sign-on')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
+<x-vault.settings-layout>
     <div>
-        <flux:heading size="xl" level="1">{{ __('Single sign-on') }}</flux:heading>
+        <flux:heading size="lg" level="2">{{ __('Single sign-on') }}</flux:heading>
         <flux:text class="mt-2">
             {{ __('Let people sign in with the OpenID Connect identity provider of your company. Redirect URI to register at the provider:') }}
             <span class="font-mono text-xs">{{ route('sso.callback') }}</span>
@@ -171,4 +171,4 @@ new #[Title('Single sign-on')] class extends Component {
 
         <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
     </form>
-</section>
+</x-vault.settings-layout>
