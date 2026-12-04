@@ -47,8 +47,10 @@ it('refuses a page of the owner when the request is made by a role without the c
 });
 
 it('hides what a role cannot use from the list and the sidebar', function () {
-    Project::factory()->create(['name' => 'Hidden link project']);
-    $this->actingAs(User::factory()->withTwoFactor()->auditor()->create());
+    $project = Project::factory()->create(['name' => 'Hidden link project']);
+    $auditor = User::factory()->withTwoFactor()->auditor()->create();
+    $auditor->projects()->attach($project);
+    $this->actingAs($auditor);
 
     $this->get(route('projects.index'))->assertOk()->assertSee('Hidden link project')
         ->assertDontSee('New project')->assertDontSee(route('admins.index'))->assertDontSee(route('settings.organisation'));

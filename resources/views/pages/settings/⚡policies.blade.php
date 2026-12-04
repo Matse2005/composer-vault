@@ -60,6 +60,6 @@ new #[Title('Policies')] class extends Component {
         <flux:input wire:model="accessReviewIntervalDays" type="number" min="30" :label="__('Access review interval in days')" :description="__('The health checks warn when the last review is older.')" />
         <flux:error name="accessReviewIntervalDays" />
 
-        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        <x-vault.save-bar />
     </form>
 </x-vault.settings-layout>

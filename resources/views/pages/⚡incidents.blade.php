@@ -131,6 +131,10 @@ new #[Title('Incidents')] class extends Component {
 
     public function saveIncident(SaveIncident $saveIncident): void
     {
+        abort_unless(auth()->user()?->can('incidents.manage'), 403);
+
+        $creating = $this->selected === null;
+
         $this->validate([
             'title' => ['required', 'string', 'max:255'],
             'detectedAt' => ['required', 'date'],
@@ -149,18 +153,47 @@ new #[Title('Incidents')] class extends Component {
 
         unset($this->incidents);
         $this->select($incident->id);
+        Flux::modals()->close();
         Flux::toast(__('Incident saved.'));
+
+        if ($creating) {
+            $this->redirectRoute('incidents.show', $incident, navigate: true);
+        }
+    }
+
+    /**
+     * The next reporting milestone of an open incident, or null when it is closed or all milestones are past.
+     */
+    public function nextMilestone(Incident $incident): ?string
+    {
+        if ($incident->closed_at !== null) {
+            return null;
+        }
+
+        foreach ($incident->referenceTimes() as $label => $time) {
+            if ($time->isFuture()) {
+                return __($label).', '.$time->format('Y-m-d H:i');
+            }
+        }
+
+        return null;
     }
 }; ?>
 
-<section class="w-full max-w-5xl space-y-10">
-    <flux:heading size="xl" level="1">{{ __('Incidents') }}</flux:heading>
+<section class="w-full space-y-6">
+    <x-vault.page-header :title="__('Incidents')" :description="__('Emergency actions and the records of security incidents.')">
+        <x-slot:actions>
+            <flux:modal.trigger name="new-incident">
+                <flux:button variant="primary" icon="plus" wire:click="select(null)">{{ __('New incident') }}</flux:button>
+            </flux:modal.trigger>
+        </x-slot:actions>
+    </x-vault.page-header>
 
     @if ($result)
         <flux:callout variant="success" icon="check-circle" data-test="result"><flux:callout.text>{{ $result }}</flux:callout.text></flux:callout>
     @endif
 
-    <div class="space-y-4">
+    <section class="relative space-y-4 overflow-hidden rounded-panel border border-danger/20 bg-[linear-gradient(135deg,#fdf3f3_0%,#ffffff_55%)] p-5 shadow-panel before:absolute before:inset-y-0 before:start-0 before:w-1 before:bg-danger" data-test="emergency-actions">
         <flux:heading size="lg" level="2">{{ __('Emergency actions') }}</flux:heading>
         <flux:text>{{ __('Each action asks you to type a word first. Every action is audited with the number of items it affected.') }}</flux:text>
 
@@ -169,16 +202,16 @@ new #[Title('Incidents')] class extends Component {
         @endif
 
         <div class="flex flex-wrap gap-3">
-            <flux:modal.trigger name="emergency-revoke-project"><flux:button variant="danger">{{ __('Revoke the tokens of a project') }}</flux:button></flux:modal.trigger>
-            <flux:modal.trigger name="emergency-revoke-all"><flux:button variant="danger">{{ __('Revoke every token') }}</flux:button></flux:modal.trigger>
-            <flux:modal.trigger name="emergency-sign-out"><flux:button variant="danger">{{ __('Sign out every other admin') }}</flux:button></flux:modal.trigger>
+            <flux:modal.trigger name="emergency-revoke-project"><flux:button variant="outline" class="border-danger/30! text-danger! hover:bg-danger-soft!">{{ __('Revoke the tokens of a project') }}</flux:button></flux:modal.trigger>
+            <flux:modal.trigger name="emergency-revoke-all"><flux:button variant="outline" class="border-danger/30! text-danger! hover:bg-danger-soft!">{{ __('Revoke every token') }}</flux:button></flux:modal.trigger>
+            <flux:modal.trigger name="emergency-sign-out"><flux:button variant="outline" class="border-danger/30! text-danger! hover:bg-danger-soft!">{{ __('Sign out every other admin') }}</flux:button></flux:modal.trigger>
             @if ($this->lockdownIsOn())
                 <flux:modal.trigger name="emergency-lockdown-off"><flux:button>{{ __('Lift the lockdown') }}</flux:button></flux:modal.trigger>
             @else
-                <flux:modal.trigger name="emergency-lockdown-on"><flux:button variant="danger">{{ __('Lock down to Owners') }}</flux:button></flux:modal.trigger>
+                <flux:modal.trigger name="emergency-lockdown-on"><flux:button variant="outline" class="border-danger/30! text-danger! hover:bg-danger-soft!">{{ __('Lock down to Owners') }}</flux:button></flux:modal.trigger>
             @endif
         </div>
-    </div>
+    </section>
 
     @foreach ([
         'revoke-project' => ['Revoke the tokens of a project', 'Every token that can fetch the chosen project stops working at once.'],
@@ -187,7 +220,7 @@ new #[Title('Incidents')] class extends Component {
         'lockdown-on' => ['Lock down to Owners', 'Admins and Auditors get a 403 on every page until you lift the lockdown. Their sessions stay, but they cannot use them.'],
         'lockdown-off' => ['Lift the lockdown', 'Admins and Auditors can use the admin interface again.'],
     ] as $action => [$heading, $explanation])
-        <flux:modal :name="'emergency-'.$action" class="min-w-[22rem] max-w-md" wire:key="modal-{{ $action }}">
+        <flux:modal :name="'emergency-'.$action" class="w-full md:w-[30rem]" wire:key="modal-{{ $action }}">
             <form wire:submit="emergency('{{ $action }}')" class="space-y-6">
                 <div>
                     <flux:heading size="lg">{{ __($heading) }}</flux:heading>
@@ -207,58 +240,48 @@ new #[Title('Incidents')] class extends Component {
                 <flux:error name="confirmation" />
 
                 <div class="flex justify-end gap-2">
-                    <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
+                    <flux:modal.close><flux:button variant="ghost" type="button">{{ __('Cancel') }}</flux:button></flux:modal.close>
                     <flux:button type="submit" variant="danger">{{ __($heading) }}</flux:button>
                 </div>
             </form>
         </flux:modal>
     @endforeach
 
-    <div class="space-y-4">
-        <div class="flex items-center justify-between">
-            <flux:heading size="lg" level="2">{{ __('Incident records') }}</flux:heading>
-            <flux:button size="sm" wire:click="select(null)" icon="plus">{{ __('New incident') }}</flux:button>
-        </div>
+    <x-vault.table data-test="incident-list">
+        <x-slot:head>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Title') }}</th>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Detected') }}</th>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Status') }}</th>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Next reporting milestone') }}</th>
+        </x-slot:head>
 
-        @if ($this->incidents->isEmpty())
-            <flux:text>{{ __('No incidents recorded.') }}</flux:text>
-        @else
-            <ul class="divide-y divide-border rounded-panel border border-border bg-surface shadow-sm">
-                @foreach ($this->incidents as $incident)
-                    <li wire:key="incident-{{ $incident->id }}" class="flex items-center justify-between px-4 py-2">
-                        <button type="button" wire:click="select('{{ $incident->id }}')" class="cursor-pointer text-start font-medium">{{ $incident->title }}</button>
-                        <span class="text-sm" title="{{ $incident->detected_at }}">{{ $incident->closed_at ? __('Closed') : __('Open') }}, {{ $incident->detected_at->diffForHumans() }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+        @forelse ($this->incidents as $incident)
+            <tr wire:key="incident-{{ $incident->id }}">
+                <td class="px-4 py-3"><flux:link :href="route('incidents.show', $incident)" wire:navigate class="font-medium">{{ $incident->title }}</flux:link></td>
+                <td class="px-4 py-3" title="{{ $incident->detected_at }}">{{ $incident->detected_at->diffForHumans() }}</td>
+                <td class="px-4 py-3"><flux:badge size="sm" :color="$incident->closed_at ? 'zinc' : 'red'">{{ $incident->closed_at ? __('Closed') : __('Open') }}</flux:badge></td>
+                <td class="px-4 py-3 text-ink-muted">{{ $this->nextMilestone($incident) ?? '-' }}</td>
+            </tr>
+        @empty
+            <tr><td colspan="4" class="px-4 py-8 text-center text-ink-muted" data-test="table-empty">{{ __('No incidents recorded.') }}</td></tr>
+        @endforelse
+    </x-vault.table>
 
-        <form wire:submit="saveIncident" class="space-y-4 rounded-panel border border-border bg-surface shadow-sm p-5">
-            <flux:heading size="md" level="3">{{ $selectedId ? __('Edit incident') : __('New incident') }}</flux:heading>
+    <flux:modal name="new-incident" class="w-full md:w-[34rem]">
+        <form wire:submit="saveIncident" class="space-y-5">
+            <div>
+                <flux:heading size="lg">{{ __('New incident') }}</flux:heading>
+                <flux:text class="mt-2">{{ __('Notes are not written to the audit log. Keep names out of them when you can.') }}</flux:text>
+            </div>
             <flux:input wire:model="title" :label="__('Title')" required />
             <flux:input wire:model="detectedAt" type="datetime-local" :label="__('Detected at')" required />
-            <flux:input wire:model="closedAt" type="datetime-local" :label="__('Closed at')" />
-            <flux:textarea wire:model="notes" rows="5" :label="__('Notes')" :description="__('Notes are not written to the audit log. Keep names out of them when you can.')" />
-            <flux:error name="title" /><flux:error name="detectedAt" /><flux:error name="closedAt" />
-            <flux:button type="submit" variant="primary">{{ __('Save incident') }}</flux:button>
-        </form>
+            <flux:textarea wire:model="notes" rows="4" :label="__('Notes')" />
+            <flux:error name="title" /><flux:error name="detectedAt" />
 
-        @if ($this->selected)
-            <div class="space-y-3 rounded-panel border border-border bg-surface shadow-sm p-5" data-test="reference-times">
-                <flux:heading size="md" level="3">{{ __('Reference times') }}</flux:heading>
-                <ul class="text-sm">
-                    @foreach ($this->selected->referenceTimes() as $label => $time)
-                        <li>{{ __($label) }}: {{ $time->format('Y-m-d H:i') }}</li>
-                    @endforeach
-                </ul>
-                <flux:text class="text-xs">
-                    {{ __('These are counted from the time of detection, as points to check your reporting duties against. Whether and to whom an incident must be reported is decided by your company and the applicable law. The time limits were not checked against the text of the directive by this software, so confirm them yourself.') }}
-                </flux:text>
-                <div class="flex gap-2">
-                    <flux:button size="sm" :href="route('incidents.timeline', [$this->selected, 'json'])" icon="arrow-down-tray">{{ __('Timeline as JSON') }}</flux:button>
-                    <flux:button size="sm" :href="route('incidents.timeline', [$this->selected, 'csv'])" icon="arrow-down-tray">{{ __('Timeline as CSV') }}</flux:button>
-                </div>
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button variant="ghost" type="button">{{ __('Cancel') }}</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary">{{ __('Save incident') }}</flux:button>
             </div>
-        @endif
-    </div>
+        </form>
+    </flux:modal>
 </section>

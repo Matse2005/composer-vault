@@ -144,7 +144,7 @@ it('shows the three reference times from the detection and says they are unverif
         'After one month' => '2026-12-01 10:00',
     ]);
 
-    Livewire::test('pages::incidents')->call('select', $incident->id)
+    Livewire::test('pages::incidents.show', ['incident' => $incident])
         ->assertSee('2026-11-02 10:00')->assertSee('2026-11-04 10:00')->assertSee('2026-12-01 10:00')
         ->assertSee('not checked against the text of the directive');
 });
@@ -192,4 +192,47 @@ it('downloads the timeline as json and csv and refuses other formats and roles',
     $this->get('/incidents/'.$incident->id.'/timeline.xml')->assertNotFound();
 
     $this->actingAs(User::factory()->withTwoFactor()->admin()->create())->get(route('incidents.timeline', [$incident, 'json']))->assertForbidden();
+});
+
+it('opens a new incident from the modal and goes to its page', function () {
+    $this->actingAs($this->owner);
+
+    Livewire::test('pages::incidents')
+        ->call('select', null)
+        ->set('title', 'Odd logins')
+        ->set('detectedAt', '2026-11-27T10:00')
+        ->call('saveIncident')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('incidents.show', Incident::query()->sole()));
+});
+
+it('lists the incidents with their status and links to the detail page', function () {
+    $this->actingAs($this->owner);
+    $open = Incident::factory()->create(['title' => 'Open one', 'closed_at' => null, 'detected_at' => now()->subHour()]);
+    Incident::factory()->create(['title' => 'Closed one', 'detected_at' => now()->subDays(10), 'closed_at' => now()->subDays(9)]);
+
+    Livewire::test('pages::incidents')
+        ->assertSee('Open one')
+        ->assertSee('Closed one')
+        ->assertSee(route('incidents.show', $open), false);
+});
+
+it('closes an incident from its page and keeps the notes editable', function () {
+    $this->actingAs($this->owner);
+    $incident = Incident::factory()->create(['closed_at' => null, 'detected_at' => now()->subHour()]);
+
+    Livewire::test('pages::incidents.show', ['incident' => $incident])
+        ->set('notes', 'Rotated the keys')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->call('close');
+
+    expect($incident->fresh()->closed_at)->not->toBeNull()->and($incident->fresh()->notes)->toBe('Rotated the keys');
+});
+
+it('refuses the incident page to other roles', function () {
+    $incident = Incident::factory()->create();
+    $this->actingAs(User::factory()->withTwoFactor()->admin()->create());
+
+    $this->get(route('incidents.show', $incident))->assertForbidden();
 });

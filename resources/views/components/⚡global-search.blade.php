@@ -18,7 +18,7 @@ new class extends Component {
 }; ?>
 
 <div class="relative px-2" x-data x-on:keydown.escape="$wire.term = ''">
-    <flux:input wire:model.live.debounce.250ms="term" type="search" icon="magnifying-glass" size="sm" :placeholder="__('Search')" :aria-label="__('Search projects, credentials and tokens')" autocomplete="off" data-test="global-search" />
+    <flux:input wire:model.live.debounce.250ms="term" type="search" icon="magnifying-glass" :placeholder="__('Search')" :aria-label="__('Search projects, credentials and tokens')" autocomplete="off" data-test="global-search" />
 
     @if (mb_strlen(trim($term)) >= App\Vault\Search\GlobalSearch::MIN_LENGTH)
         <div class="mt-2 space-y-3 rounded-card border border-border bg-surface-raised p-2 text-small" data-test="search-results" role="region" aria-live="polite" aria-label="{{ __('Search results') }}">

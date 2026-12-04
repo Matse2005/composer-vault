@@ -50,11 +50,13 @@ Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
 
     Route::middleware('can:'.Ability::IncidentsManage)->group(function () {
         Route::livewire('incidents', 'pages::incidents')->name('incidents');
+        Route::livewire('incidents/{incident}', 'pages::incidents.show')->name('incidents.show');
         Route::get('incidents/{incident}/timeline.{format}', IncidentTimelineController::class)->name('incidents.timeline');
     });
 
-    Route::livewire('admins', 'pages::admins.index')->name('admins.index')->middleware('can:'.Ability::AdminsView);
-    Route::livewire('admin-roles', 'pages::admins.roles')->name('roles.index')->middleware('can:'.Ability::RolesManage);
+    Route::livewire('users', 'pages::admins.index')->name('admins.index')->middleware('can:'.Ability::AdminsView);
+    Route::livewire('users/{user}', 'pages::admins.show')->name('admins.show')->middleware('can:'.Ability::AdminsView)->whereNumber('user');
+    Route::livewire('users/roles', 'pages::admins.roles')->name('roles.index')->middleware('can:'.Ability::RolesManage);
 
     Route::livewire('admin-settings/approvals', 'pages::settings.approvals')->name('settings.approvals')->middleware('can:'.Ability::ApprovalManage);
     Route::livewire('admin-settings/api', 'pages::settings.api')->name('settings.api')->middleware('can:'.Ability::SettingsApi);

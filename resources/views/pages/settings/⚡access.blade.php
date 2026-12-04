@@ -179,7 +179,7 @@ new #[Title('Security')] class extends Component {
             </div>
         @endcan
 
-        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        <x-vault.save-bar />
     </form>
 
     <flux:modal name="confirm-lockout" class="min-w-[22rem] max-w-md">

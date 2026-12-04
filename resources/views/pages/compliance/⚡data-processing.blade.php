@@ -63,8 +63,8 @@ new #[Title('Data processing')] class extends Component {
         </flux:text>
     </div>
 
-    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-        <table class="w-full text-start text-sm">
+    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+        <table class="w-full text-start text-sm [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
             <thead class="bg-surface-sunken text-ink-muted">
                 <tr>
                     <th class="px-4 py-2 text-start font-medium">{{ __('Category') }}</th>

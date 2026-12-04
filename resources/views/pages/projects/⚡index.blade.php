@@ -53,8 +53,12 @@ new #[Title('Projects')] class extends Component {
         $term = '%'.strtr(trim($this->search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
         return Project::query()
+            ->visibleTo(auth()->user())
             ->withCount(['credentials', 'accessTokens'])
-            ->addSelect(['last_fetch_at' => AccessLog::query()->select('created_at')->whereColumn('project_id', 'projects.id')->where('result', 'ok')->latest('created_at')->limit(1)])
+            ->addSelect([
+                'last_event_at' => AccessLog::query()->select('created_at')->whereColumn('project_id', 'projects.id')->latest('created_at')->latest('id')->limit(1),
+                'last_event_result' => AccessLog::query()->select('result')->whereColumn('project_id', 'projects.id')->latest('created_at')->latest('id')->limit(1),
+            ])
             ->when(trim($this->search) !== '', fn ($query) => $query->where(
                 fn ($query) => $query->whereRaw("lower(name) like lower(?) escape '!'", [$term])->orWhereRaw("lower(slug) like lower(?) escape '!'", [$term])
             ))
@@ -65,13 +69,13 @@ new #[Title('Projects')] class extends Component {
 }; ?>
 
 <section class="w-full space-y-6">
-    <header class="flex flex-wrap items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div class="space-y-1">
-            <h1 class="text-title font-semibold">{{ __('Projects') }}</h1>
+            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.02em]">{{ __('Projects') }}</h1>
             <p class="text-ink-muted">{{ __('Each project holds its own credentials and server tokens, like a folder.') }}</p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <flux:input wire:model.live.debounce.300ms="search" :aria-label="__('Search projects')" icon="magnifying-glass" :placeholder="__('Filter by name or slug')" clearable class="w-60" />
             <flux:select wire:change="sort($event.target.value)" :aria-label="__('Sort projects')" class="w-40">
                 <option value="name" @selected($sortBy === 'name')>{{ __('Sort by name') }}</option>
@@ -79,9 +83,9 @@ new #[Title('Projects')] class extends Component {
                 <option value="updated_at" @selected($sortBy === 'updated_at')>{{ __('Sort by updated') }}</option>
             </flux:select>
             @can('projects.manage')
-            <flux:button variant="primary" icon="plus" :href="route('projects.create')" wire:navigate>
-                {{ __('New project') }}
-            </flux:button>
+            <flux:modal.trigger name="create-project">
+                <flux:button variant="primary" icon="plus">{{ __('New project') }}</flux:button>
+            </flux:modal.trigger>
             @endcan
         </div>
     </header>
@@ -94,9 +98,9 @@ new #[Title('Projects')] class extends Component {
                 <flux:text>{{ __('No projects yet. A project holds the credentials and the server tokens of one application.') }}</flux:text>
                 <div class="mt-4">
                     @can('projects.manage')
-                    <flux:button variant="primary" icon="plus" :href="route('projects.create')" wire:navigate>
-                        {{ __('New project') }}
-                    </flux:button>
+                    <flux:modal.trigger name="create-project">
+                        <flux:button variant="primary" icon="plus">{{ __('New project') }}</flux:button>
+                    </flux:modal.trigger>
                     @endcan
                 </div>
             @endif
@@ -104,9 +108,18 @@ new #[Title('Projects')] class extends Component {
     @else
         <div class="grid gap-4" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));" data-test="project-cards">
             @foreach ($this->projects as $project)
-                <a wire:key="project-{{ $project->id }}" href="{{ route('projects.show', $project) }}" wire:navigate class="flex flex-col gap-3.5 rounded-panel border border-border bg-surface p-4 text-ink no-underline shadow-sm hover:border-border-strong">
+                @php
+                    $lastEventAt = $project->last_event_at ? Illuminate\Support\Carbon::parse($project->last_event_at) : null;
+                    [$dot, $status] = match (true) {
+                        $project->access_tokens_count === 0 => ['bg-ink-subtle/50', __('No server token yet')],
+                        $lastEventAt === null => ['bg-ink-subtle/50', __('Never fetched')],
+                        $project->last_event_result === 'ok' => ['bg-success', __('Last fetch :time', ['time' => $lastEventAt->diffForHumans()])],
+                        default => ['bg-danger', __('Last request refused :time', ['time' => $lastEventAt->diffForHumans()])],
+                    };
+                @endphp
+                <a wire:key="project-{{ $project->id }}" href="{{ route('projects.show', $project) }}" wire:navigate class="group relative flex flex-col gap-4 overflow-hidden rounded-panel border border-border bg-surface p-5 text-ink no-underline shadow-panel transition duration-150 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-gradient-to-r before:from-accent/60 before:to-transparent before:opacity-0 before:transition-opacity hover:-translate-y-px hover:shadow-lift hover:before:opacity-100">
                     <div class="flex items-center gap-3">
-                        <span class="flex size-9 flex-none items-center justify-center rounded-card bg-accent-soft text-accent">
+                        <span class="flex size-10 flex-none items-center justify-center rounded-card bg-[image:var(--vault-brand-gradient)] text-accent-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_2px_6px_-1px_rgb(21_94_117/0.45)]">
                             <flux:icon.folder class="size-5" />
                         </span>
                         <div class="flex min-w-0 flex-col">
@@ -114,13 +127,13 @@ new #[Title('Projects')] class extends Component {
                             <span class="truncate font-mono text-caption text-ink-subtle">{{ $project->slug }}</span>
                         </div>
                     </div>
-                    <div class="flex gap-4 text-small text-ink-muted">
-                        <span>{{ trans_choice(':count credential|:count credentials', $project->credentials_count) }}</span>
-                        <span>{{ trans_choice(':count server token|:count server tokens', $project->access_tokens_count) }}</span>
+                    <div class="flex gap-2 text-small text-ink-muted">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-hover px-2.5 py-1"><flux:icon.key class="size-3.5 text-ink-subtle" />{{ trans_choice(':count credential|:count credentials', $project->credentials_count) }}</span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-hover px-2.5 py-1"><flux:icon.server class="size-3.5 text-ink-subtle" />{{ trans_choice(':count server token|:count server tokens', $project->access_tokens_count) }}</span>
                     </div>
                     <div class="flex items-center gap-2 border-t border-border pt-3 text-small text-ink-subtle">
-                        <span class="size-2 rounded-full {{ $project->last_fetch_at ? 'bg-success' : 'bg-ink-subtle/60' }}"></span>
-                        <span>{{ $project->last_fetch_at ? __('Last fetch :time', ['time' => Illuminate\Support\Carbon::parse($project->last_fetch_at)->diffForHumans()]) : __('Never fetched') }}</span>
+                        <span class="size-2 flex-none rounded-full {{ $dot }}"></span>
+                        <span class="truncate">{{ $status }}</span>
                     </div>
                 </a>
             @endforeach
@@ -128,4 +141,8 @@ new #[Title('Projects')] class extends Component {
 
         <flux:pagination :paginator="$this->projects" />
     @endif
+
+    @can('projects.manage')
+        @livewire('pages::projects.create', ['modal' => true])
+    @endcan
 </section>

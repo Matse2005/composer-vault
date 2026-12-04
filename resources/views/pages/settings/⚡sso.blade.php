@@ -169,6 +169,6 @@ new #[Title('Single sign-on')] class extends Component {
             @endif
         </div>
 
-        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        <x-vault.save-bar />
     </form>
 </x-vault.settings-layout>

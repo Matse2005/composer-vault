@@ -101,3 +101,13 @@ it('is not reachable for a guest', function () {
 it('renders the page', function () {
     $this->get(route('security-status'))->assertOk()->assertSeeLivewire('pages::security-status');
 });
+
+it('counts the passed, warning and failed checks and lists the worst first', function () {
+    Health::checks([statusCheck('alpha', 'ok', 'Alpha is fine'), statusCheck('beta', 'failed', 'Beta is broken'), statusCheck('gamma', 'warning', 'Gamma is shaky')]);
+    app(HealthRunner::class)->runFresh();
+
+    $component = Livewire::test('pages::security-status')
+        ->assertSet('counts', ['passed' => 1, 'warnings' => 1, 'failed' => 1]);
+
+    expect(array_column($component->get('rows'), 'name'))->toBe(['beta', 'gamma', 'alpha']);
+});

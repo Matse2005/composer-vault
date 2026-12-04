@@ -181,3 +181,43 @@ it('accepts a host that another project holds', function () {
 it('renders the create page', function () {
     $this->get(route('credentials.create', $this->project))->assertOk()->assertSeeLivewire('pages::credentials.create');
 });
+
+function credentialModal(): Testable
+{
+    return Livewire::test('pages::credentials.create', ['project' => test()->project, 'modal' => true]);
+}
+
+it('shows the four types as radio cards with a hint in one modal', function () {
+    credentialModal()
+        ->assertSeeHtml('data-test="credential-types"')
+        ->assertSee('HTTP basic')
+        ->assertSee('Bearer token')
+        ->assertSee('GitHub OAuth token')
+        ->assertSee('GitLab token')
+        ->assertSee('A single token sent in the Authorization header.')
+        ->assertSee('Create credential');
+});
+
+it('creates the credential from the modal', function () {
+    fillCredentialForm(credentialModal())->call('save')->assertHasNoErrors();
+
+    expect(Credential::query()->sole()->host)->toBe('repo.magento.com');
+});
+
+it('shows a host conflict under the host in the modal', function () {
+    Credential::factory()->for($this->project)->forHost('repo.magento.com')->create();
+
+    fillCredentialForm(credentialModal())->call('save')->assertHasErrors(['host']);
+
+    expect(Credential::query()->count())->toBe(1);
+});
+
+it('refuses to create a credential from the modal without the right to manage credentials', function () {
+    $auditor = User::factory()->withTwoFactor()->auditor()->create();
+    $auditor->projects()->attach($this->project);
+    $this->actingAs($auditor);
+
+    fillCredentialForm(credentialModal())->call('save')->assertForbidden();
+
+    expect(Credential::query()->count())->toBe(0);
+});

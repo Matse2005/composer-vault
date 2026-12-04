@@ -104,27 +104,39 @@ new #[Title('Roles')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-5xl space-y-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <flux:heading size="xl" level="1">{{ __('Roles') }}</flux:heading>
-        <flux:button variant="primary" icon="plus" wire:click="select(null)">{{ __('New role') }}</flux:button>
-    </div>
+<section class="w-full space-y-6">
+    <x-vault.page-header :title="__('Roles')" :description="__('A role is a set of permissions. Owner always has every permission and cannot be changed. You can only give permissions you have yourself, and you cannot change your own role.')">
+        <x-slot:actions>
+            <flux:button variant="primary" icon="plus" wire:click="select(null)">{{ __('New role') }}</flux:button>
+        </x-slot:actions>
+    </x-vault.page-header>
 
-    <flux:text>{{ __('A role is a set of permissions. Owner always has every permission and cannot be changed. You can only give permissions you have yourself, and you cannot change your own role.') }}</flux:text>
+    <x-vault.table data-test="role-list">
+        <x-slot:head>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Role') }}</th>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Users') }}</th>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Permissions') }}</th>
+            <th scope="col" class="px-4 py-2.5 text-start text-caption font-medium text-ink-subtle">{{ __('Identity provider groups') }}</th>
+        </x-slot:head>
 
-    <ul class="divide-y divide-border rounded-panel border border-border bg-surface shadow-sm">
         @foreach ($this->roles as $role)
-            <li wire:key="role-{{ $role->id }}" class="flex items-center justify-between px-4 py-2">
-                <button type="button" wire:click="select('{{ $role->id }}')" class="cursor-pointer text-start font-medium">{{ $role->name }}</button>
-                <span class="text-sm">
-                    {{ $role->is_system ? __('System role') : __('Custom role') }},
-                    {{ $role->isOwner() ? __('every permission') : trans_choice(':count permission|:count permissions', count($role->permissions)) }}
-                </span>
-            </li>
+            <tr wire:key="role-{{ $role->id }}" class="{{ $roleId === $role->id ? 'bg-accent-soft' : '' }}">
+                <td class="px-4 py-3">
+                    <button type="button" wire:click="select('{{ $role->id }}')" class="cursor-pointer text-start font-medium">{{ $role->name }}</button>
+                    @if ($role->is_system)
+                        <flux:badge size="sm" class="ms-1">{{ __('System role') }}</flux:badge>
+                    @else
+                        <flux:badge size="sm" color="zinc" class="ms-1">{{ __('Custom role') }}</flux:badge>
+                    @endif
+                </td>
+                <td class="px-4 py-3">{{ $role->users_count }}</td>
+                <td class="px-4 py-3">{{ $role->isOwner() ? __('every permission') : trans_choice(':count permission|:count permissions', count($role->permissions)) }}</td>
+                <td class="px-4 py-3 font-mono text-caption">{{ implode(', ', (array) $role->sso_groups) ?: '-' }}</td>
+            </tr>
         @endforeach
-    </ul>
+    </x-vault.table>
 
-    <form wire:submit="save" class="space-y-6 rounded-panel border border-border bg-surface shadow-sm p-5">
+    <form wire:submit="save" class="max-w-3xl space-y-6 rounded-panel border border-border bg-surface p-5 shadow-panel" data-test="role-form">
         <flux:heading size="lg" level="2">{{ $this->selected ? __('Edit :name', ['name' => $this->selected->name]) : __('New role') }}</flux:heading>
 
         @if ($this->selected?->isOwner())

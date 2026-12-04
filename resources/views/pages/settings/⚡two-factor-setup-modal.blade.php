@@ -165,7 +165,7 @@ new class extends Component {
 >
         <div class="space-y-6">
             <div class="flex flex-col items-center space-y-4">
-                <div class="p-0.5 w-auto rounded-full border border-stone-100 bg-white shadow-sm">
+                <div class="p-0.5 w-auto rounded-full border border-stone-100 bg-white shadow-panel">
                     <div class="p-2.5 rounded-full border border-stone-200 overflow-hidden bg-stone-100 relative">
                         <div class="flex items-stretch absolute inset-0 w-full h-full divide-x [&>div]:flex-1 divide-stone-200 justify-around opacity-50">
                             @for ($i = 1; $i <= 5; $i++)

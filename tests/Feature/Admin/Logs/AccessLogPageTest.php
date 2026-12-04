@@ -144,3 +144,23 @@ it('never renders a token hash or a plain token', function () {
 it('renders the page', function () {
     $this->get(route('logs.access'))->assertOk()->assertSeeLivewire('pages::logs.access');
 });
+
+it('searches on ip, token prefix and user agent and shows the filter as a removable chip', function () {
+    AccessLog::factory()->create(['ip' => '198.51.100.1', 'user_agent' => 'composer/2.8']);
+    AccessLog::factory()->create(['ip' => '198.51.100.2', 'user_agent' => 'curl/8.0']);
+
+    Livewire::test('pages::logs.access')
+        ->set('search', 'curl')
+        ->assertSee('198.51.100.2')
+        ->assertDontSee('198.51.100.1')
+        ->assertSee('Search: curl')
+        ->call('clearFilters')
+        ->assertSet('search', '')
+        ->assertSee('198.51.100.1');
+});
+
+it('shows how many requests the page holds', function () {
+    AccessLog::factory()->count(3)->create();
+
+    Livewire::test('pages::logs.access')->assertSee('Showing 1 to 3 of 3');
+});

@@ -33,6 +33,37 @@ new #[Title('Audit log')] class extends Component {
 
     public ?string $verification = null;
 
+    public function clearFilters(): void
+    {
+        $this->reset('action', 'actor', 'subjectType');
+        $this->resetPage();
+    }
+
+    /**
+     * The active filters, for the removable chips above the table.
+     *
+     * @return array<int, array{property: string, label: string}>
+     */
+    #[Computed]
+    public function chips(): array
+    {
+        $chips = [];
+
+        if (AuditAction::tryFrom($this->action) !== null) {
+            $chips[] = ['property' => 'action', 'label' => __('Action: :value', ['value' => $this->action])];
+        }
+        if ($this->actor === 'system') {
+            $chips[] = ['property' => 'actor', 'label' => __('User: :value', ['value' => __('System')])];
+        } elseif (ctype_digit($this->actor) && ($admin = $this->admins->firstWhere('id', (int) $this->actor))) {
+            $chips[] = ['property' => 'actor', 'label' => __('User: :value', ['value' => $admin->name])];
+        }
+        if (isset($this->subjectTypes()[$this->subjectType])) {
+            $chips[] = ['property' => 'subjectType', 'label' => __('Subject: :value', ['value' => $this->subjectType])];
+        }
+
+        return $chips;
+    }
+
     public bool $chainBroken = false;
 
     public function updated(string $property): void
@@ -67,7 +98,7 @@ new #[Title('Audit log')] class extends Component {
         $action = AuditAction::tryFrom($this->action);
         $subjectClass = $this->subjectTypes()[$this->subjectType] ?? null;
 
-        return AuditEntry::query()
+        return \App\Vault\Authorization\ProjectVisibility::limitAuditEntries(AuditEntry::query(), auth()->user())
             ->with(['causer', 'subject'])
             ->where('log_name', 'audit')
             ->when($action !== null, fn ($query) => $query->where('event', $action->value))
@@ -138,11 +169,11 @@ new #[Title('Audit log')] class extends Component {
 }; ?>
 
 <section class="w-full space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <flux:heading size="xl" level="1">{{ __('Audit log') }}</flux:heading>
-
-        <flux:button wire:click="verifyChain" icon="shield-check">{{ __('Verify chain') }}</flux:button>
-    </div>
+    <x-vault.page-header :title="__('Audit log')" :description="__('Every change made by a user, in order. Entries are chained, so edits and deletions are detected.')">
+        <x-slot:actions>
+            <flux:button wire:click="verifyChain" icon="shield-check">{{ __('Verify chain') }}</flux:button>
+        </x-slot:actions>
+    </x-vault.page-header>
 
     @if ($verification)
         <flux:callout :variant="$chainBroken ? 'danger' : 'success'" :icon="$chainBroken ? 'x-circle' : 'check-circle'" data-test="chain-verification">
@@ -158,7 +189,7 @@ new #[Title('Audit log')] class extends Component {
             @endforeach
         </flux:select>
 
-        <flux:select wire:model.live="actor" :aria-label="__('Filter on admin')">
+        <flux:select wire:model.live="actor" :aria-label="__('Filter on user')">
             <flux:select.option value="">{{ __('Everyone') }}</flux:select.option>
             <flux:select.option value="system">{{ __('System') }}</flux:select.option>
             @foreach ($this->admins as $admin)
@@ -174,55 +205,69 @@ new #[Title('Audit log')] class extends Component {
         </flux:select>
     </div>
 
-    @if ($this->entries->isEmpty())
-        <div class="rounded-panel border border-dashed border-border-strong bg-surface p-10 text-center">
-            <flux:text>{{ __('No audit entries match. Every change made in the admin interface is recorded here.') }}</flux:text>
-        </div>
-    @else
-        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-            <table class="w-full text-start text-sm">
-                <thead class="bg-surface-sunken text-ink-muted">
-                    <tr>
-                        <th class="px-4 py-2 text-start font-medium">#</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Time') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Actor') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Action') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Subject') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('IP') }}</th>
-                    </tr>
-                </thead>
-                @foreach ($this->entries as $entry)
-                    <tbody wire:key="entry-{{ $entry->id }}" x-data="{ open: false }" class="border-t border-border">
-                        <tr class="cursor-pointer" x-on:click="open = !open">
-                            <td class="px-4 py-2 font-mono text-xs">#{{ $entry->sequence }}</td>
-                            <td class="px-4 py-2" title="{{ $entry->created_at }}">{{ $entry->created_at->diffForHumans() }}</td>
-                            <td class="px-4 py-2">{{ $entry->causer?->name ?? __('System') }}</td>
-                            <td class="px-4 py-2 font-mono text-xs">{{ $entry->event }}</td>
-                            <td class="px-4 py-2">
-                                @php($subjectUrl = $this->subjectUrl($entry->subject))
-                                @if ($entry->subject_type)
-                                    <span class="text-ink-subtle">{{ class_basename($entry->subject_type) }}</span>
-                                    @if ($subjectUrl)
-                                        <flux:link :href="$subjectUrl" wire:navigate>{{ $this->subjectLabel($entry) }}</flux:link>
-                                    @else
-                                        {{ $this->subjectLabel($entry) }}
-                                    @endif
-                                @else
-                                    -
-                                @endif
-                            </td>
-                            <td class="px-4 py-2 font-mono text-xs">{{ $entry->ip ?? '-' }}</td>
-                        </tr>
-                        <tr x-show="open" x-cloak>
-                            <td colspan="6" class=" bg-surface-sunken px-4 py-3">
-                                <pre class="overflow-x-auto text-xs">{{ json_encode($entry->properties, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
-                            </td>
-                        </tr>
-                    </tbody>
-                @endforeach
-            </table>
-        </div>
+    <x-vault.filter-chips :chips="$this->chips" />
 
-        <flux:pagination :paginator="$this->entries" />
-    @endif
+    <div class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel" data-test="log-panel"><div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-start text-small [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+            <thead>
+                <tr class="bg-surface-sunken text-caption text-ink-subtle">
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">#</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Time') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Actor') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Action') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Subject') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('IP') }}</th>
+                </tr>
+            </thead>
+            @forelse ($this->entries as $entry)
+                <tbody wire:key="entry-{{ $entry->id }}" x-data="toggleRow" class="border-t border-border">
+                    <tr class="cursor-pointer hover:bg-surface-hover" x-on:click="toggle()">
+                        <td class="px-4 py-3 font-mono text-caption">#{{ $entry->sequence }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-ink-muted" title="{{ $entry->created_at }}">{{ $entry->created_at->diffForHumans() }}</td>
+                        <td class="px-4 py-3">{{ $entry->causer?->name ?? __('System') }}</td>
+                        <td class="px-4 py-3"><span class="inline-flex rounded-control bg-surface-hover px-2 py-0.5 font-mono text-caption">{{ $entry->event }}</span></td>
+                        <td class="px-4 py-3">
+                            @php($subjectUrl = $this->subjectUrl($entry->subject))
+                            @if ($entry->subject_type)
+                                <span class="text-ink-subtle">{{ class_basename($entry->subject_type) }}</span>
+                                @if ($subjectUrl)
+                                    <flux:link :href="$subjectUrl" wire:navigate>{{ $this->subjectLabel($entry) }}</flux:link>
+                                @else
+                                    {{ $this->subjectLabel($entry) }}
+                                @endif
+                            @else
+                                -
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 font-mono text-caption">{{ $entry->ip ?? '-' }}</td>
+                    </tr>
+                    <tr x-show="open" x-cloak>
+                        <td colspan="6" class="bg-surface-sunken px-4 py-3">
+                            <dl class="grid gap-x-6 gap-y-1 text-small sm:grid-cols-[12rem_1fr]" data-test="entry-changes">
+                                @forelse ((array) $entry->properties as $key => $value)
+                                    <dt class="font-mono text-caption text-ink-muted">{{ $key }}</dt>
+                                    <dd class="font-mono text-caption">{{ is_scalar($value) || $value === null ? (string) $value : json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</dd>
+                                @empty
+                                    <dd class="text-ink-muted sm:col-span-2">{{ __('No details were stored with this entry.') }}</dd>
+                                @endforelse
+                            </dl>
+                        </td>
+                    </tr>
+                </tbody>
+            @empty
+                <tbody>
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-ink-muted" data-test="table-empty">
+                            {{ __('No audit entries match. Every change made in the admin interface is recorded here.') }}
+                            @if (count($this->chips) > 0)
+                                <button type="button" wire:click="clearFilters" class="ms-1 underline">{{ __('Clear filters') }}</button>
+                            @endif
+                        </td>
+                    </tr>
+                </tbody>
+            @endforelse
+        </table>
+        </div>
+        <x-vault.pagination-bar :paginator="$this->entries" class="border-t border-border px-4 py-3" />
+    </div>
 </section>

@@ -57,6 +57,6 @@ new #[Title('Organisation')] class extends Component {
         <flux:input wire:model="securityContact" :label="__('Security contact')" type="email" :description="__('Where people report a security problem.')" />
         <flux:input wire:model="privacyContact" :label="__('Privacy contact')" type="email" :description="__('Where people direct questions about personal data.')" />
 
-        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        <x-vault.save-bar />
     </form>
 </x-vault.settings-layout>

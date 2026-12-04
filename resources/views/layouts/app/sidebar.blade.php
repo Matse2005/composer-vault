@@ -45,8 +45,8 @@
 
                 <flux:sidebar.group :heading="__('Administration')" class="grid">
                     @can('admins.view')
-                    <flux:sidebar.item icon="users" :href="route('admins.index')" :current="request()->routeIs('admins.*')" wire:navigate>
-                        {{ __('Admins') }}
+                    <flux:sidebar.item icon="users" :href="route('admins.index')" :current="request()->routeIs('admins.*', 'roles.index')" wire:navigate>
+                        {{ __('Users') }}
                     </flux:sidebar.item>
                     @endcan
                     @can('roles.manage')

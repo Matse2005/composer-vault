@@ -27,7 +27,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Admins')] class extends Component {
+new #[Title('Users')] class extends Component {
     public string $email = '';
 
     public string $role = 'admin';
@@ -45,7 +45,7 @@ new #[Title('Admins')] class extends Component {
     #[Computed]
     public function activeAdmins(): Collection
     {
-        return User::query()->active()->with('customRole')->withCount('passkeys')->orderBy('name')->get();
+        return User::query()->active()->with('customRole')->withCount(['passkeys', 'projects'])->orderBy('name')->get();
     }
 
     /**
@@ -94,6 +94,8 @@ new #[Title('Admins')] class extends Component {
 
     public function invite(InviteAdmin $inviteAdmin): void
     {
+        abort_unless(auth()->user()?->can('admins.manage'), 403);
+
         $validated = $this->validate([
             'email' => ['required', 'string', 'email:rfc', 'max:255'],
             'role' => ['required', Rule::exists('roles', 'slug')],
@@ -183,7 +185,7 @@ new #[Title('Admins')] class extends Component {
         $reactivateAdmin->handle(User::query()->findOrFail($userId), auth()->user());
 
         unset($this->activeAdmins, $this->deactivatedAdmins);
-        Flux::toast(__('Admin reactivated.'));
+        Flux::toast(__('User reactivated.'));
     }
 
     public function setBreakGlass(int $userId, bool $on, SetBreakGlass $setBreakGlass): void
@@ -213,42 +215,56 @@ new #[Title('Admins')] class extends Component {
 
         unset($this->activeAdmins, $this->deactivatedAdmins);
         Flux::modals()->close();
-        Flux::toast(__('Admin deactivated.'));
+        Flux::toast(__('User deactivated.'));
     }
 }; ?>
 
-<section class="w-full max-w-5xl space-y-10">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <flux:heading size="xl" level="1">{{ __('Admins') }}</flux:heading>
-
-        <flux:modal.trigger name="invite-admin">
-            <flux:button variant="primary" icon="plus">{{ __('Invite admin') }}</flux:button>
-        </flux:modal.trigger>
-    </div>
+<section class="w-full space-y-8">
+    <x-vault.page-header :title="__('Users')" :description="__('Everyone in the company who has an account, their role, and which projects they can open. Only Owners and Admins give access to a project.')">
+        <x-slot:actions>
+            @can('roles.manage')
+                <flux:button icon="key" :href="route('roles.index')" wire:navigate>{{ __('Roles') }}</flux:button>
+            @endcan
+            @can('admins.manage')
+                <flux:modal.trigger name="invite-admin">
+                    <flux:button variant="primary" icon="plus">{{ __('Invite user') }}</flux:button>
+                </flux:modal.trigger>
+            @endcan
+        </x-slot:actions>
+    </x-vault.page-header>
 
     <flux:error name="deactivate" />
 
-    <div class="space-y-4">
-        <flux:heading size="lg" level="2">{{ __('Active admins') }}</flux:heading>
+    <section class="space-y-3" aria-labelledby="active-users-heading">
+        <flux:heading size="lg" level="2" id="active-users-heading">{{ __('Active users') }}</flux:heading>
 
-        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-            <table class="w-full text-start text-sm">
-                <thead class="bg-surface-sunken text-ink-muted">
-                    <tr>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Name') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Email') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Role') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Second factor') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Last login') }}</th>
-                        <th class="px-4 py-2"></th>
+        <div class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel">
+            <div class="overflow-x-auto">
+            <table class="w-full min-w-[960px] text-start text-body [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+                <thead>
+                    <tr class="bg-surface-sunken text-start text-caption text-ink-subtle">
+                        <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Name') }}</th>
+                        <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Role') }}</th>
+                        <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Project access') }}</th>
+                        <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Sign-in') }}</th>
+                        <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Second factor') }}</th>
+                        <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Last login') }}</th>
+                        <th scope="col" class="px-4 py-2.5"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
                     @foreach ($this->activeAdmins as $admin)
                         <tr wire:key="admin-{{ $admin->id }}">
-                            <td class="px-4 py-2">{{ $admin->name }}</td>
-                            <td class="px-4 py-2">{{ $admin->email }}</td>
-                            <td class="px-4 py-2">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <x-vault.avatar :name="$admin->name" />
+                                    <div class="min-w-0">
+                                        <flux:link :href="route('admins.show', $admin)" wire:navigate class="block truncate font-medium">{{ $admin->name }}</flux:link>
+                                        <div class="truncate text-small text-ink-subtle">{{ $admin->email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
                                 <flux:select size="sm" :value="$admin->customRole?->slug ?? $admin->role->value" wire:change="changeRole({{ $admin->id }}, $event.target.value)" :aria-label="__('Role of :name', ['name' => $admin->name])">
                                     @foreach ($this->assignableRoles as $roleOption)
                                         <flux:select.option :value="$roleOption->slug">{{ $roleOption->name }}</flux:select.option>
@@ -261,7 +277,15 @@ new #[Title('Admins')] class extends Component {
                                     <flux:button size="xs" variant="ghost" wire:click="setBreakGlass({{ $admin->id }}, true)" wire:confirm="{{ __('A break-glass Owner keeps the password and the local second factor when single sign-on is enforced, so the vault stays reachable when the identity provider is down. Mark this Owner?') }}">{{ __('Make break-glass') }}</flux:button>
                                 @endif
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="px-4 py-3 text-small" data-test="project-access">
+                                @if ($admin->seesAllProjects())
+                                    <flux:badge size="sm" color="cyan">{{ __('All projects') }}</flux:badge>
+                                @else
+                                    <a href="{{ route('admins.show', $admin) }}" wire:navigate class="text-accent no-underline hover:underline">{{ trans_choice(':count project|:count projects', $admin->projects_count) }}</a>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-small">{{ $admin->sso_subject ? __('SSO') : __('Password') }}</td>
+                            <td class="px-4 py-3">
                                 @if ($admin->two_factor_confirmed_at)
                                     <flux:badge size="sm" color="green">{{ __('Authenticator app') }}</flux:badge>
                                 @endif
@@ -272,11 +296,11 @@ new #[Title('Admins')] class extends Component {
                                     <flux:badge size="sm" color="amber">{{ __('None yet') }}</flux:badge>
                                 @endunless
                             </td>
-                            <td class="px-4 py-2" title="{{ $admin->last_login_at }}">{{ $admin->last_login_at?->diffForHumans() ?? __('Never') }}</td>
-                            <td class="px-4 py-2 text-end">
+                            <td class="px-4 py-3 text-ink-muted" title="{{ $admin->last_login_at }}">{{ $admin->last_login_at?->diffForHumans() ?? __('Never') }}</td>
+                            <td class="px-4 py-3 text-end">
                                 @if ($admin->isNot(auth()->user()))
                                     <flux:modal.trigger :name="'deactivate-'.$admin->id">
-                                        <flux:button size="sm" variant="danger">{{ __('Deactivate') }}</flux:button>
+                                        <flux:button size="sm" class="text-danger!">{{ __('Deactivate') }}</flux:button>
                                     </flux:modal.trigger>
 
                                     <flux:modal :name="'deactivate-'.$admin->id" class="min-w-[22rem] max-w-md text-start">
@@ -284,7 +308,7 @@ new #[Title('Admins')] class extends Component {
                                             <div>
                                                 <flux:heading size="lg">{{ __('Deactivate :name?', ['name' => $admin->name]) }}</flux:heading>
                                                 <flux:text class="mt-2">
-                                                    {{ __('This admin can no longer log in and open sessions end. The account and its audit entries are kept.') }}
+                                                    {{ __('This user can no longer log in and open sessions end. The account and its audit entries are kept.') }}
                                                 </flux:text>
                                             </div>
                                             <div class="flex justify-end gap-2">
@@ -301,40 +325,41 @@ new #[Title('Admins')] class extends Component {
                     @endforeach
                 </tbody>
             </table>
+            </div>
         </div>
-    </div>
+    </section>
 
-    <div class="space-y-4">
-        <flux:heading size="lg" level="2">{{ __('Pending invitations') }}</flux:heading>
+    <section class="space-y-3" aria-labelledby="pending-heading">
+        <flux:heading size="lg" level="2" id="pending-heading">{{ __('Pending invitations') }}</flux:heading>
 
         @if ($this->invitations->isEmpty())
             <flux:text>{{ __('There are no pending invitations.') }}</flux:text>
         @else
-            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-                <table class="w-full text-start text-sm">
-                    <thead class="bg-surface-sunken text-ink-muted">
-                        <tr>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Email') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Role') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Invited by') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Expires') }}</th>
-                            <th class="px-4 py-2"></th>
+            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+                <table class="w-full text-start text-body [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+                    <thead>
+                        <tr class="bg-surface-sunken text-caption text-ink-subtle">
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Email') }}</th>
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Role') }}</th>
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Invited by') }}</th>
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Expires') }}</th>
+                            <th scope="col" class="px-4 py-2.5"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         @foreach ($this->invitations as $invitation)
                             <tr wire:key="invitation-{{ $invitation->id }}">
-                                <td class="px-4 py-2">{{ $invitation->email }}</td>
-                                <td class="px-4 py-2">{{ $invitation->resolvedRole()->name }}</td>
-                                <td class="px-4 py-2">{{ $invitation->inviter?->name ?? '-' }}</td>
-                                <td class="px-4 py-2" title="{{ $invitation->expires_at }}">
+                                <td class="px-4 py-3">{{ $invitation->email }}</td>
+                                <td class="px-4 py-3">{{ $invitation->resolvedRole()->name }}</td>
+                                <td class="px-4 py-3">{{ $invitation->inviter?->name ?? '-' }}</td>
+                                <td class="px-4 py-3 text-ink-muted" title="{{ $invitation->expires_at }}">
                                     @if ($invitation->expires_at->isPast())
                                         {{ __('Expired') }}
                                     @else
                                         {{ $invitation->expires_at->diffForHumans() }}
                                     @endif
                                 </td>
-                                <td class="px-4 py-2 text-end">
+                                <td class="px-4 py-3 text-end">
                                     <flux:button size="sm" wire:click="revokeInvitation('{{ $invitation->id }}')">{{ __('Revoke') }}</flux:button>
                                 </td>
                             </tr>
@@ -343,29 +368,30 @@ new #[Title('Admins')] class extends Component {
                 </table>
             </div>
         @endif
-    </div>
+    </section>
 
     @if ($this->deactivatedAdmins->isNotEmpty())
-        <div class="space-y-4">
-            <flux:heading size="lg" level="2">{{ __('Deactivated admins') }}</flux:heading>
+        <details class="space-y-4" data-test="deactivated">
+            <summary class="cursor-pointer text-heading font-semibold">{{ __('Show deactivated (:count)', ['count' => $this->deactivatedAdmins->count()]) }}</summary>
+            <flux:heading size="lg" level="2" class="mt-4">{{ __('Deactivated users') }}</flux:heading>
 
-            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-                <table class="w-full text-start text-sm">
-                    <thead class="bg-surface-sunken text-ink-muted">
-                        <tr>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Name') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Email') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Deactivated') }}</th>
-                            <th class="px-4 py-2"></th>
+            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
+                <table class="w-full text-start text-sm [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+                    <thead>
+                        <tr class="bg-surface-sunken text-caption text-ink-subtle">
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Name') }}</th>
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Email') }}</th>
+                            <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Deactivated') }}</th>
+                            <th scope="col" class="px-4 py-2.5"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         @foreach ($this->deactivatedAdmins as $admin)
                             <tr wire:key="deactivated-{{ $admin->id }}">
-                                <td class="px-4 py-2">{{ $admin->name }}</td>
-                                <td class="px-4 py-2">{{ $admin->email }}</td>
-                                <td class="px-4 py-2" title="{{ $admin->deactivated_at }}">{{ $admin->deactivated_at->diffForHumans() }}</td>
-                                <td class="px-4 py-2 text-end">
+                                <td class="px-4 py-3">{{ $admin->name }}</td>
+                                <td class="px-4 py-3">{{ $admin->email }}</td>
+                                <td class="px-4 py-3 text-ink-muted" title="{{ $admin->deactivated_at }}">{{ $admin->deactivated_at->diffForHumans() }}</td>
+                                <td class="px-4 py-3 text-end">
                                     @if ($admin->pseudonymised_at === null)
                                         <flux:button size="sm" wire:click="reactivate({{ $admin->id }})">{{ __('Reactivate') }}</flux:button>
                                         <flux:button size="sm" :href="route('personal-data.export', $admin)">{{ __('Export data') }}</flux:button>
@@ -396,13 +422,13 @@ new #[Title('Admins')] class extends Component {
                     </tbody>
                 </table>
             </div>
-        </div>
+        </details>
     @endif
 
     <flux:modal name="invite-admin" class="min-w-[22rem] max-w-md">
         <form wire:submit="invite" class="space-y-6">
             <div>
-                <flux:heading size="lg">{{ __('Invite an admin') }}</flux:heading>
+                <flux:heading size="lg">{{ __('Invite a user') }}</flux:heading>
                 <flux:text class="mt-2">{{ __('The invitation link is shown once. It also goes out by email when a mailer is configured.') }}</flux:text>
             </div>
 

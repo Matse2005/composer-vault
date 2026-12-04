@@ -9,10 +9,10 @@ beforeEach(function () {
     $this->actingAs(User::factory()->withTwoFactor()->create());
 });
 
-it('shows an empty state with the primary action on every index page', function (string $page, string $message, string $createRoute) {
-    Livewire::test($page)->assertSee($message)->assertSee(route($createRoute), false);
+it('shows an empty state with the primary action on every index page', function (string $page, string $message, string $createModal) {
+    Livewire::test($page)->assertSee($message)->assertSee($createModal);
 })->with([
-    'projects' => ['pages::projects.index', 'No projects yet', 'projects.create'],
+    'projects' => ['pages::projects.index', 'No projects yet', 'create-project'],
 ]);
 
 it('shows an empty state on the log pages', function (string $page, string $message) {

@@ -38,6 +38,29 @@ trait HasCredentialForm
     }
 
     /**
+     * The validation rules of the form, keyed by field.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    protected function credentialRules(bool $secretRequired): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', Rule::enum(CredentialType::class)],
+            'host' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, Closure $fail): void {
+                try {
+                    HostName::normalize((string) $value);
+                } catch (InvalidArgumentException) {
+                    $fail(__('Enter a plain hostname such as repo.magento.com, without port, credentials or spaces.'));
+                }
+            }],
+            'username' => [Rule::requiredIf($this->requiresUsername), 'nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'secret' => [$secretRequired ? 'required' : 'nullable', 'string', 'max:10000'],
+        ];
+    }
+
+    /**
      * Validate the form and clear the secret from the component state, whatever the outcome.
      *
      * @return array<string, mixed>
@@ -45,20 +68,7 @@ trait HasCredentialForm
     protected function validateCredentialForm(bool $secretRequired): array
     {
         try {
-            return $this->validate([
-                'name' => ['required', 'string', 'max:100'],
-                'type' => ['required', Rule::enum(CredentialType::class)],
-                'host' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, Closure $fail): void {
-                    try {
-                        HostName::normalize((string) $value);
-                    } catch (InvalidArgumentException) {
-                        $fail(__('Enter a plain hostname such as repo.magento.com, without port, credentials or spaces.'));
-                    }
-                }],
-                'username' => [Rule::requiredIf($this->requiresUsername), 'nullable', 'string', 'max:255'],
-                'notes' => ['nullable', 'string', 'max:5000'],
-                'secret' => [$secretRequired ? 'required' : 'nullable', 'string', 'max:10000'],
-            ]);
+            return $this->validate($this->credentialRules($secretRequired));
         } finally {
             $this->secret = '';
         }

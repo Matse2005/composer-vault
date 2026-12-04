@@ -90,7 +90,8 @@ it('ignores a sort column that is not allowed', function () {
 it('shows an empty state with the primary action', function () {
     Livewire::test('pages::projects.index')
         ->assertSee('No projects yet')
-        ->assertSee(route('projects.create'), false);
+        ->assertSee('New project')
+        ->assertSeeLivewire('pages::projects.create');
 });
 
 it('shows a different message when a search finds nothing', function () {
@@ -102,12 +103,13 @@ it('shows a different message when a search finds nothing', function () {
         ->assertDontSee('No projects yet');
 });
 
-it('links to the new project page and to every project', function () {
+it('opens the new project modal and links to every project', function () {
     $project = Project::factory()->create(['name' => 'Webshop']);
 
     $this->get(route('projects.index'))
         ->assertOk()
-        ->assertSee(route('projects.create'), false)
+        ->assertSee('New project')
+        ->assertSeeLivewire('pages::projects.create')
         ->assertSee(route('projects.show', $project), false);
 });
 

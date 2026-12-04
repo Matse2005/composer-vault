@@ -103,7 +103,7 @@ new #[Title('Retention')] class extends Component {
             <flux:error name="invitationDays" />
         </div>
 
-        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        <x-vault.save-bar />
     </form>
 
     <flux:modal name="confirm-retention" class="min-w-[22rem] max-w-md">

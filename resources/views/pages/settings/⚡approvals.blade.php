@@ -87,7 +87,7 @@ new #[Title('Approvals')] class extends Component {
     <div class="space-y-3">
         <flux:heading size="lg" level="2">{{ __('Waiting') }}</flux:heading>
         @forelse ($this->pending as $change)
-            <div wire:key="pending-{{ $change->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-surface shadow-sm p-4">
+            <div wire:key="pending-{{ $change->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-surface shadow-panel p-4">
                 <div>
                     <div class="font-medium">{{ $this->describe($change) }}</div>
                     <div class="text-sm text-ink-muted">{{ __('Proposed by :name, expires :time', ['name' => $change->proposer?->name ?? __('a removed admin'), 'time' => $change->expires_at->diffForHumans()]) }}</div>

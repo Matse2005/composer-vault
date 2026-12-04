@@ -53,6 +53,8 @@ enum AuditAction: string
     case IncidentTimelineExported = 'incident_timeline_exported';
     case AdminPseudonymised = 'admin_pseudonymised';
     case BreakGlassLogin = 'break_glass_login';
+    case ProjectAccessGranted = 'project_access_granted';
+    case ProjectAccessRevoked = 'project_access_revoked';
 
     /**
      * Get the short English sentence stored as the description of the entry, for example "Credential created".

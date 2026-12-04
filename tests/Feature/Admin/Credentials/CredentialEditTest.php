@@ -202,3 +202,37 @@ it('renders the edit page without ever decrypting the secret', function () {
 
     expect(fn () => $this->credential->fresh()->revealSecret())->toThrow(DecryptionFailedException::class);
 });
+
+function credentialModals(Credential $credential): Testable
+{
+    return Livewire::test('pages::credentials.edit', ['project' => $credential->project_id, 'credential' => $credential->id, 'modal' => true]);
+}
+
+it('renders an edit, a move and a delete modal for the credential in modal mode', function () {
+    credentialModals($this->credential)
+        ->assertSee('edit-credential-'.$this->credential->id)
+        ->assertSee('move-credential-'.$this->credential->id)
+        ->assertSee('delete-credential-'.$this->credential->id)
+        ->assertSee('Leave empty to keep the current secret.')
+        ->assertSee('Servers of Webshop EU lose this credential on their next composer install.');
+});
+
+it('saves from the modal and stays on the project page', function () {
+    credentialModals($this->credential)
+        ->set('name', 'Magento renamed')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('projects.show', $this->project));
+
+    expect($this->credential->fresh()->name)->toBe('Magento renamed');
+});
+
+it('refuses every action of the modals without the right to manage credentials', function (string $action) {
+    $auditor = User::factory()->withTwoFactor()->auditor()->create();
+    $auditor->projects()->attach($this->project);
+    $this->actingAs($auditor);
+
+    credentialModals($this->credential)->call($action)->assertForbidden();
+
+    expect(Credential::query()->count())->toBe(1);
+})->with(['save', 'move', 'delete', 'confirmDelete']);

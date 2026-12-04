@@ -7,6 +7,7 @@ use App\Models\Credential;
 use App\Models\Project;
 use App\Models\User;
 use App\Vault\Authorization\Ability;
+use App\Vault\Authorization\ProjectVisibility;
 
 /**
  * Search over project names and slugs, credential names and hosts, and token names, grouped by the project a match
@@ -35,6 +36,7 @@ class GlobalSearch
 
         if ($user->can(Ability::ProjectsView)) {
             $projects = Project::query()
+                ->visibleTo($user)
                 ->select(['id', 'name', 'slug'])
                 ->where(fn ($query) => $query->whereRaw("lower(name) like lower(?) escape '!'", [$like])->orWhereRaw("lower(slug) like lower(?) escape '!'", [$like]))
                 ->orderBy('name')
@@ -47,7 +49,7 @@ class GlobalSearch
         }
 
         if ($user->can(Ability::CredentialsView)) {
-            $credentials = Credential::query()
+            $credentials = ProjectVisibility::limit(Credential::query(), $user)
                 ->select(['id', 'project_id', 'name', 'host'])
                 ->with('project:id,name,slug')
                 ->where(fn ($query) => $query->whereRaw("lower(name) like lower(?) escape '!'", [$like])->orWhereRaw("lower(host) like lower(?) escape '!'", [$like]))
@@ -61,7 +63,7 @@ class GlobalSearch
         }
 
         if ($user->can(Ability::TokensView)) {
-            $tokens = AccessToken::query()
+            $tokens = ProjectVisibility::limit(AccessToken::query(), $user)
                 ->select(['id', 'project_id', 'name'])
                 ->with('project:id,name,slug')
                 ->whereRaw("lower(name) like lower(?) escape '!'", [$like])

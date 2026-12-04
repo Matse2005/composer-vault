@@ -167,3 +167,31 @@ it('gives a 404 for a token that does not exist', function () {
 it('renders the show page', function () {
     $this->get(route('tokens.show', [$this->project, $this->token]))->assertOk()->assertSeeLivewire('pages::tokens.show');
 });
+
+it('shows the details and the request counts of the last 24 hours', function () {
+    AccessLog::factory()->create(['access_token_id' => $this->token->id, 'project_id' => $this->project->id, 'result' => AccessResult::Ok]);
+    AccessLog::factory()->create(['access_token_id' => $this->token->id, 'project_id' => $this->project->id, 'result' => AccessResult::IpDenied]);
+
+    showToken($this->token)
+        ->assertSee('Requests in 24 hours')
+        ->assertSee('1 successful, 1 refused')
+        ->assertSee('Open in access log');
+});
+
+it('offers delete in the menu only for a revoked or expired token', function () {
+    expect(showToken($this->token)->html())->not->toContain('More actions');
+
+    $this->token->forceFill(['revoked_at' => now()])->save();
+
+    showToken($this->token)->assertSee('More actions');
+});
+
+it('refuses every action without the right to manage tokens', function (string $action) {
+    $auditor = User::factory()->withTwoFactor()->auditor()->create();
+    $auditor->projects()->attach($this->project);
+    $this->actingAs($auditor);
+
+    showToken($this->token)->call($action)->assertForbidden();
+
+    expect($this->token->fresh()->isRevoked())->toBeFalse()->and(AccessToken::query()->count())->toBe(1);
+})->with(['save', 'regenerate', 'revoke', 'delete', 'closeTokenModal']);

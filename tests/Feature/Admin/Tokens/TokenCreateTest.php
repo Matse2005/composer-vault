@@ -154,3 +154,31 @@ it('renders the create page with a native date input', function () {
         ->assertSeeLivewire('pages::tokens.create')
         ->assertSee('type="date"', false);
 });
+
+function tokenModal(): Testable
+{
+    return Livewire::test('pages::tokens.create', ['project' => test()->project, 'modal' => true]);
+}
+
+it('creates a token from the modal, shows the reveal and returns to the project page', function () {
+    $component = tokenModal()->set('name', 'prod-web-01')->call('save')->assertHasNoErrors();
+
+    $plain = $component->get('plainToken');
+
+    $component->assertSee($plain)
+        ->assertSee('Server token created')
+        ->assertSee('I have stored the token')
+        ->call('closeTokenModal')
+        ->assertSet('plainToken', null)
+        ->assertRedirect(route('projects.show', $this->project));
+});
+
+it('refuses to create a token from the modal without the right to manage tokens', function () {
+    $auditor = User::factory()->withTwoFactor()->auditor()->create();
+    $auditor->projects()->attach($this->project);
+    $this->actingAs($auditor);
+
+    tokenModal()->set('name', 'prod-web-01')->call('save')->assertForbidden();
+
+    expect(AccessToken::query()->count())->toBe(0);
+});

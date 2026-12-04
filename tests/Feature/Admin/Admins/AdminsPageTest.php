@@ -30,11 +30,11 @@ it('lists deactivated admins separately and not among the active ones', function
 
     expect($component->get('activeAdmins')->pluck('name')->all())->toBe(['Alice Admin'])
         ->and($component->get('deactivatedAdmins')->pluck('name')->all())->toBe(['Dave Gone']);
-    $component->assertSee('Deactivated admins');
+    $component->assertSee('Deactivated users');
 });
 
 it('shows no deactivated section when nobody is deactivated', function () {
-    Livewire::test('pages::admins.index')->assertDontSee('Deactivated admins');
+    Livewire::test('pages::admins.index')->assertDontSee('Deactivated users');
 });
 
 it('invites an admin and shows the link once', function () {
@@ -133,4 +133,29 @@ it('offers no deactivate button for yourself', function () {
 
 it('renders the page', function () {
     $this->get(route('admins.index'))->assertOk()->assertSeeLivewire('pages::admins.index');
+});
+
+it('shows the details and the recent audit entries of an admin on its own page', function () {
+    $admin = User::factory()->withTwoFactor()->create(['name' => 'Dana Detail', 'email' => 'dana@example.test']);
+
+    $this->get(route('admins.show', $admin))
+        ->assertOk()
+        ->assertSeeLivewire('pages::admins.show')
+        ->assertSee('Dana Detail')
+        ->assertSee('dana@example.test')
+        ->assertSee('Active')
+        ->assertSee('Export personal data');
+});
+
+it('links every admin of the list to the page of that admin', function () {
+    $admin = User::factory()->withTwoFactor()->create(['name' => 'Dana Detail']);
+
+    Livewire::test('pages::admins.index')->assertSee(route('admins.show', $admin), false);
+});
+
+it('refuses to invite without the right to manage admins', function () {
+    auth()->logout();
+    $this->actingAs(User::factory()->withTwoFactor()->create(['role' => 'auditor']));
+
+    Livewire::test('pages::admins.index')->set('email', 'new@example.test')->call('invite')->assertForbidden();
 });

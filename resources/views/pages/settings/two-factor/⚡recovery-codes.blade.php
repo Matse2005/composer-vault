@@ -46,7 +46,7 @@ new class extends Component {
 }; ?>
 
 <div
-    class="py-6 space-y-6 border shadow-sm rounded-panel border-border bg-surface"
+    class="py-6 space-y-6 border shadow-panel rounded-panel border-border bg-surface"
     wire:cloak
     x-data="{ showRecoveryCodes: false }"
 >

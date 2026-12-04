@@ -95,6 +95,8 @@ it('only searches the kinds of record the admin may view', function () {
 
     $onlyProjects = userWithPermissions([Ability::ProjectsView]);
     $nothing = userWithPermissions([Ability::LogsView]);
+    $onlyProjects->projects()->attach($project);
+    $nothing->projects()->attach($project);
 
     $types = collect(app(GlobalSearch::class)->search($onlyProjects, 'webshop')[0]['matches'])->pluck('type')->all();
 

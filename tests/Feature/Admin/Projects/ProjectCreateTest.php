@@ -100,3 +100,21 @@ it('keeps the notes optional', function () {
 it('renders the create page', function () {
     $this->get(route('projects.create'))->assertOk()->assertSeeLivewire('pages::projects.create');
 });
+
+it('creates a project from the modal and opens its page', function () {
+    Livewire::test('pages::projects.create', ['modal' => true])
+        ->set('name', 'Webshop')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('projects.show', Project::query()->where('slug', 'webshop')->sole()));
+});
+
+it('refuses to create a project from the modal without the right to manage projects', function () {
+    auth()->logout();
+    $this->actingAs(User::factory()->withTwoFactor()->create(['role' => 'auditor']));
+
+    Livewire::test('pages::projects.create', ['modal' => true])
+        ->set('name', 'Webshop')
+        ->call('save')
+        ->assertForbidden();
+});

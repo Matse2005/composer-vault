@@ -16,6 +16,11 @@ new #[Title('New project')] class extends Component {
     public bool $slugEdited = false;
 
     /**
+     * True when the form is shown as a modal on the projects page instead of as a page of its own.
+     */
+    public bool $modal = false;
+
+    /**
      * Fill the slug from the name until the admin edits the slug.
      */
     public function updatedName(): void
@@ -32,6 +37,8 @@ new #[Title('New project')] class extends Component {
 
     public function save(CreateProject $createProject): void
     {
+        abort_unless(auth()->user()?->can('projects.manage'), 403);
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:100'],
             'slug' => ['required', 'string', new ProjectSlug, 'unique:projects,slug'],
@@ -50,32 +57,33 @@ new #[Title('New project')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-2xl space-y-6">
-    <flux:heading size="xl" level="1">{{ __('New project') }}</flux:heading>
+<div>
+@if ($modal)
+    <flux:modal name="create-project" class="w-full md:w-[32rem]">
+        <form wire:submit="save" class="space-y-6">
+            <x-vault.modal-header icon="folder-plus" :title="__('New project')" :text="__('A project holds the credentials and server tokens of one application.')" />
+            @include('partials.project-create-fields')
 
-    <form wire:submit="save" class="space-y-6">
-        <flux:field>
-            <flux:label>{{ __('Name') }}</flux:label>
-            <flux:input wire:model.live.debounce.300ms="name" type="text" required autofocus />
-            <flux:error name="name" />
-        </flux:field>
+            <x-vault.modal-footer>
+                <flux:modal.close>
+                    <flux:button type="button" variant="ghost">{{ __('Cancel') }}</flux:button>
+                </flux:modal.close>
+                <flux:button type="submit" variant="primary">{{ __('Create project') }}</flux:button>
+            </x-vault.modal-footer>
+        </form>
+    </flux:modal>
+@else
+    <section class="w-full max-w-2xl space-y-6">
+        <flux:heading size="xl" level="1">{{ __('New project') }}</flux:heading>
 
-        <flux:field>
-            <flux:label>{{ __('Slug') }}</flux:label>
-            <flux:input wire:model.live.debounce.300ms="slug" type="text" required />
-            <flux:text class="mt-1">{{ __('Used in the API and in composer.json. Lowercase letters, digits and hyphens, starting with a letter.') }}</flux:text>
-            <flux:error name="slug" />
-        </flux:field>
+        <form wire:submit="save" class="space-y-6">
+            @include('partials.project-create-fields')
 
-        <flux:field>
-            <flux:label>{{ __('Notes') }}</flux:label>
-            <flux:textarea wire:model="notes" rows="4" />
-            <flux:error name="notes" />
-        </flux:field>
-
-        <div class="flex gap-2">
-            <flux:button type="submit" variant="primary">{{ __('Create project') }}</flux:button>
-            <flux:button variant="ghost" :href="route('projects.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
-        </div>
-    </form>
-</section>
+            <div class="flex gap-2">
+                <flux:button type="submit" variant="primary">{{ __('Create project') }}</flux:button>
+                <flux:button variant="ghost" :href="route('projects.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
+            </div>
+        </form>
+    </section>
+@endif
+</div>

@@ -68,6 +68,6 @@ new #[Title('API')] class extends Component {
             <flux:error name="failedAttempts" />
         </div>
 
-        <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        <x-vault.save-bar />
     </form>
 </x-vault.settings-layout>

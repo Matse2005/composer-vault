@@ -41,7 +41,7 @@ it('shows System for an entry without a causer', function () {
 
     $html = Livewire::test('pages::logs.audit')->html();
 
-    expect($html)->toMatch('/<td[^>]*>\s*System\s*<\/td>/')->toMatch('/<td[^>]*>\s*key_rotated\s*<\/td>/');
+    expect($html)->toMatch('/<td[^>]*>\s*System\s*<\/td>/')->toMatch('/<td[^>]*>\s*<span[^>]*>\s*key_rotated\s*<\/span>\s*<\/td>/');
 });
 
 it('links a subject that still exists to its page', function () {
@@ -68,15 +68,16 @@ it('shows the subject label of a subject that is gone', function () {
         ->assertDontSee(route('projects.show', $project), false);
 });
 
-it('shows the properties pretty-printed in an expandable row', function () {
+it('shows the properties as a key and value list in an expandable row', function () {
     auditRecord(AuditAction::ProjectUpdated, Project::factory()->create(), ['name' => ['old' => 'Shop', 'new' => 'Webshop']]);
 
     $html = Livewire::test('pages::logs.audit')->html();
 
-    expect($html)->toContain('x-data="{ open: false }"')
+    expect($html)->toContain('x-data="toggleRow"')
         ->toContain('x-show="open"')
-        ->toContain('&quot;old&quot;: &quot;Shop&quot;')
-        ->toContain('&quot;new&quot;: &quot;Webshop&quot;');
+        ->toContain('data-test="entry-changes"')
+        ->toContain('&quot;old&quot;:&quot;Shop&quot;')
+        ->toContain('&quot;new&quot;:&quot;Webshop&quot;');
 });
 
 it('shows a masked secret as changed and never a secret value', function () {

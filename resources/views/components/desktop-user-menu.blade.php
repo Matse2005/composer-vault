@@ -1,10 +1,17 @@
 <flux:dropdown position="bottom" align="start">
-    <flux:sidebar.profile
-        :name="auth()->user()->name"
-        :initials="auth()->user()->initials()"
-        icon:trailing="chevrons-up-down"
-        data-test="sidebar-menu-button"
-    />
+    @php
+        $role = auth()->user()->role;
+        $roleLabel = \Illuminate\Support\Str::headline($role instanceof \BackedEnum ? $role->value : (string) $role);
+    @endphp
+
+    <button type="button" data-test="sidebar-menu-button" class="flex w-full items-center gap-2.5 rounded-card border border-border bg-surface p-2 text-start shadow-panel transition duration-150 hover:border-border-strong hover:shadow-lift">
+        <x-vault.avatar :name="auth()->user()->name" />
+        <span class="min-w-0 flex-1">
+            <span class="block truncate text-small font-medium leading-4 text-ink">{{ auth()->user()->name }}</span>
+            <span class="block truncate text-caption leading-4 text-ink-subtle">{{ $roleLabel }}</span>
+        </span>
+        <flux:icon.chevrons-up-down class="size-4 text-ink-subtle" />
+    </button>
 
     <flux:menu>
         <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">

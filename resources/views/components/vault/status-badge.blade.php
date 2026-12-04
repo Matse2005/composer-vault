@@ -2,16 +2,18 @@
 
 @php
     $map = [
-        'active' => ['green', 'check-circle', 'Active'],
-        'ok' => ['green', 'check-circle', 'OK'],
-        'warning' => ['amber', 'exclamation-triangle', 'Warning'],
-        'revoked' => ['red', 'x-circle', 'Revoked'],
-        'failed' => ['red', 'x-circle', 'Failed'],
-        'error' => ['red', 'x-circle', 'Error'],
-        'expired' => ['zinc', 'minus-circle', 'Expired'],
-        'unknown' => ['zinc', 'question-mark-circle', 'Unknown'],
+        'active' => ['bg-success-soft text-success', 'check-circle', 'Active'],
+        'ok' => ['bg-success-soft text-success', 'check-circle', 'OK'],
+        'warning' => ['bg-warning-soft text-warning', 'exclamation-triangle', 'Warning'],
+        'revoked' => ['bg-danger-soft text-danger', 'x-circle', 'Revoked'],
+        'failed' => ['bg-danger-soft text-danger', 'x-circle', 'Failed'],
+        'error' => ['bg-danger-soft text-danger', 'x-circle', 'Error'],
+        'expired' => ['bg-surface-hover text-ink-muted', 'minus-circle', 'Expired'],
+        'unknown' => ['bg-surface-hover text-ink-muted', 'question-mark-circle', 'Unknown'],
     ];
-    [$color, $icon, $text] = $map[$status] ?? $map['unknown'];
+    [$classes, $icon, $text] = $map[$status] ?? $map['unknown'];
 @endphp
 
-<flux:badge size="sm" :color="$color" :icon="$icon" {{ $attributes }}>{{ $label ?? __($text) }}</flux:badge>
+<span {{ $attributes->class(['inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-caption font-medium ring-1 ring-inset ring-current/15', $classes]) }}>
+    <flux:icon :name="$icon" class="size-3.5" />{{ $label ?? __($text) }}
+</span>

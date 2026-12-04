@@ -53,7 +53,7 @@ it('lets a status carry its own label', function () {
 it('copies only the visible value and keeps it out of data attributes', function () {
     $html = Blade::render('<x-vault.copy-field value="webshop" label="Slug" />');
 
-    expect($html)->toContain('webshop')->toContain('x-ref="value"')->toContain('navigator.clipboard');
+    expect($html)->toContain('webshop')->toContain('x-ref="value"')->toContain('x-data="copyFromRef"');
     expect(preg_match('/data-[a-z-]+="[^"]*webshop/', $html))->toBe(0);
 });
 
@@ -94,8 +94,8 @@ it('shows a credential row with its host, type and a link only for those who may
     $managed = Blade::render('<x-vault.credential-row :credential="$credential" :project="$project" can-manage />', compact('credential', 'project'));
     $readonly = Blade::render('<x-vault.credential-row :credential="$credential" :project="$project" />', compact('credential', 'project'));
 
-    expect($managed)->toContain('Magento')->toContain('repo.magento.com')->toContain(route('credentials.edit', [$project, $credential]))
-        ->and($readonly)->toContain('Magento')->not->toContain(route('credentials.edit', [$project, $credential]));
+    expect($managed)->toContain('Magento')->toContain('repo.magento.com')->toContain('credential-open')
+        ->and($readonly)->toContain('Magento')->not->toContain('credential-open');
 });
 
 it('marks a credential whose secret is older than the rotation period', function () {

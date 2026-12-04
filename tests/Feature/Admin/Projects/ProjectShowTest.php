@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AccessResult;
+use App\Enums\CredentialType;
 use App\Models\AccessLog;
 use App\Models\AccessToken;
 use App\Models\AuditEntry;
@@ -75,14 +76,16 @@ it('rejects the slug of another project, an invalid slug and an empty name', fun
     'empty name' => ['name', ''],
 ]);
 
-it('lists only the credentials of this project, with links to edit them', function () {
+it('lists only the credentials of this project, with a menu to edit, move and delete them', function () {
     $mine = Credential::factory()->for($this->project)->forHost('repo.magento.com')->create(['name' => 'Magento']);
     Credential::factory()->forHost('repo.magento.com')->create(['name' => 'Foreign credential']);
 
     showProject($this->project)
         ->assertSee('Magento')
         ->assertSee('repo.magento.com')
-        ->assertSee(route('credentials.edit', [$this->project, $mine]), false)
+        ->assertSee('edit-credential-'.$mine->id)
+        ->assertSee('move-credential-'.$mine->id)
+        ->assertSee('delete-credential-'.$mine->id)
         ->assertDontSee('Foreign credential');
 });
 
@@ -104,7 +107,8 @@ it('shows an empty state with an add button when the project has no credentials'
     $this->get(route('projects.show', $this->project))
         ->assertOk()
         ->assertSee('No credentials yet')
-        ->assertSee(route('credentials.create', $this->project), false);
+        ->assertSee('Add credential')
+        ->assertSeeLivewire('pages::credentials.create');
 });
 
 it('shows the secret of no credential and the hash of no token', function () {
@@ -187,4 +191,44 @@ it('gives a 404 for a project that does not exist', function () {
 
 it('renders the show page', function () {
     $this->get(route('projects.show', $this->project))->assertOk()->assertSeeLivewire('pages::projects.show');
+});
+
+it('filters the credentials on name, host and type', function () {
+    Credential::factory()->for($this->project)->forHost('repo.magento.com')->create(['name' => 'Magento']);
+    Credential::factory()->for($this->project)->forHost('github.com')->ofType(CredentialType::GithubOauth)->create(['name' => 'Github access']);
+
+    $component = showProject($this->project);
+    $shown = fn (): array => $component->get('visibleCredentials')->pluck('name')->all();
+
+    $component->set('credentialSearch', 'magento');
+    expect($shown())->toBe(['Magento']);
+
+    $component->set('credentialSearch', '')->set('credentialType', 'github-oauth');
+    expect($shown())->toBe(['Github access']);
+
+    $component->set('credentialSearch', 'nothing like this')->assertSee('No credentials match these filters.');
+});
+
+it('merges the last 8 events of the access log and the audit log in the recent activity', function () {
+    foreach (range(1, 10) as $i) {
+        AccessLog::factory()->create(['project_id' => $this->project->id, 'result' => AccessResult::Ok, 'ip' => '203.0.113.'.$i]);
+    }
+
+    AccessLog::factory()->create(['project_id' => $this->project->id, 'result' => AccessResult::IpDenied, 'ip' => '198.51.100.40']);
+
+    $component = showProject($this->project);
+
+    expect($component->get('activity'))->toHaveCount(8);
+    $component->assertSee('Request from 198.51.100.40 refused: ip_denied')->assertSee('Open in access log');
+});
+
+it('has a new server token modal and a credential modal that cannot be reached without the right', function () {
+    $auditor = User::factory()->withTwoFactor()->auditor()->create();
+    $auditor->projects()->attach($this->project);
+    $this->actingAs($auditor);
+
+    $this->get(route('projects.show', $this->project))
+        ->assertOk()
+        ->assertDontSee('create-token')
+        ->assertDontSee('add-credential');
 });

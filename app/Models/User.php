@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -82,6 +83,36 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function customRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'custom_role_id');
+    }
+
+    /**
+     * The projects an admin gave this user access to.
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /**
+     * Determine whether the user sees every project: Owners and Admins do, everyone else needs an assignment.
+     */
+    public function seesAllProjects(): bool
+    {
+        return ! $this->isDeactivated() && in_array($this->role, [AdminRole::Owner, AdminRole::Admin], true);
+    }
+
+    /**
+     * Determine whether the user may open the project.
+     */
+    public function canAccessProject(Project $project): bool
+    {
+        if ($this->isDeactivated()) {
+            return false;
+        }
+
+        return $this->seesAllProjects() || $this->projects()->whereKey($project->getKey())->exists();
     }
 
     /**

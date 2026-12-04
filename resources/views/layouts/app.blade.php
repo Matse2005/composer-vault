@@ -2,6 +2,8 @@
     <flux:main>
         <x-flash-message />
 
-        {{ $slot }}
+        <div class="animate-fade-up">
+            {{ $slot }}
+        </div>
     </flux:main>
 </x-layouts::app.sidebar>

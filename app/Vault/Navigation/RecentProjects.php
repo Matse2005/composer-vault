@@ -35,6 +35,7 @@ class RecentProjects
     public function forUser(User $user): Collection
     {
         return Project::query()
+            ->visibleTo($user)
             ->select(['projects.id', 'projects.name', 'projects.slug'])
             ->join('user_recent_projects', 'user_recent_projects.project_id', '=', 'projects.id')
             ->where('user_recent_projects.user_id', $user->getKey())

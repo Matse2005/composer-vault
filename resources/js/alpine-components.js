@@ -169,6 +169,48 @@ const register = () => {
         },
     }));
 
+    /*
+     * The credential form: the type decides which fields show, so the switch happens in the browser and does not wait
+     * for a Livewire round trip. The radios also carry wire:model, so the server gets the chosen type on submit.
+     */
+    Alpine.data('credentialForm', () => ({
+        type: '',
+        usernameTypes: [],
+
+        init() {
+            this.type = this.$el.dataset.type;
+            this.usernameTypes = JSON.parse(this.$el.dataset.usernameTypes);
+        },
+
+        get showUsername() {
+            return this.usernameTypes.includes(this.type);
+        },
+    }));
+
+    /* A row that opens and closes, such as a log entry that shows its changes. */
+    Alpine.data('toggleRow', () => ({
+        open: false,
+
+        toggle() {
+            this.open = !this.open;
+        },
+    }));
+
+    /* Copies the text of the element marked x-ref="value", so the value is rendered once and never as an attribute. */
+    Alpine.data('copyFromRef', () => ({
+        copied: false,
+
+        async copy() {
+            try {
+                await navigator.clipboard.writeText(this.$refs.value.textContent.trim());
+                this.copied = true;
+                setTimeout(() => (this.copied = false), 1500);
+            } catch (e) {
+                console.warn('Could not copy to clipboard');
+            }
+        },
+    }));
+
     Alpine.data('copyToClipboard', () => ({
         copied: false,
 

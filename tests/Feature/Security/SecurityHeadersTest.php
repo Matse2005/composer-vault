@@ -24,6 +24,23 @@ it('sets the fixed security headers and the policy on the login page and the das
         ->and($response->headers->has('Content-Security-Policy'))->toBeTrue();
 })->with(['login page' => ['/login', false], 'dashboard' => ['/dashboard', true]]);
 
+it('isolates the browsing context and the resource from other origins', function () {
+    $response = $this->get('/login')->assertOk();
+
+    expect($response->headers->get('Cross-Origin-Opener-Policy'))->toBe('same-origin')
+        ->and($response->headers->get('Cross-Origin-Resource-Policy'))->toBe('same-origin')
+        ->and($response->headers->get('X-Permitted-Cross-Domain-Policies'))->toBe('none');
+});
+
+it('forbids caching of pages for a signed in user only', function () {
+    $guest = $this->get('/login')->assertOk();
+    $this->actingAs(User::factory()->withTwoFactor()->create());
+    $signedIn = $this->get('/dashboard')->assertOk();
+
+    expect($signedIn->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($guest->headers->get('Cache-Control'))->not->toContain('no-store');
+});
+
 it('sets the headers on a redirect and on a Livewire page too', function () {
     $this->actingAs(User::factory()->withTwoFactor()->create());
     $this->withSession(['auth.password_confirmed_at' => time()]);

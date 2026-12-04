@@ -63,7 +63,7 @@ it('lets an admin set up a project, credential and token and fetch the composer 
     foreach ([[375, 800], [1280, 800]] as [$width, $height]) {
         $page->resize($width, $height);
 
-        foreach (['/dashboard', '/projects', '/projects/'.$project->id, '/logs/access', '/logs/audit', '/admins', '/security-status'] as $path) {
+        foreach (['/dashboard', '/projects', '/projects/'.$project->id, '/logs/access', '/logs/audit', '/users', '/security-status'] as $path) {
             $page->navigate($path)->assertPathIs($path);
 
             expect($page->script('document.documentElement.scrollWidth <= window.innerWidth + 1'))->toBeTrue("Horizontal scroll on {$path} at {$width}px");

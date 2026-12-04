@@ -4,6 +4,7 @@ use App\Enums\AccessResult;
 use App\Models\AccessLog;
 use App\Models\AccessToken;
 use App\Models\Credential;
+use App\Models\Incident;
 use App\Models\Project;
 use App\Models\User;
 use Livewire\Livewire;
@@ -86,4 +87,28 @@ it('shows empty counters and an empty failure list on a fresh vault', function (
 
 it('renders the dashboard page for an admin with a second factor', function () {
     $this->get(route('dashboard'))->assertOk()->assertSeeLivewire('pages::dashboard');
+});
+
+it('counts the successful fetches of the last 24 hours and the tokens that expire within a week', function () {
+    AccessLog::factory()->count(2)->create(['result' => AccessResult::Ok]);
+    AccessLog::factory()->create(['result' => AccessResult::Ok, 'created_at' => now()->subHours(30)]);
+    $project = Project::factory()->create();
+    AccessToken::factory()->for($project)->create(['expires_at' => now()->addDays(3)]);
+    AccessToken::factory()->for($project)->create(['expires_at' => now()->addDays(30)]);
+
+    Livewire::test('pages::dashboard')
+        ->assertSet('successfulRequestCount', 2)
+        ->assertSet('expiringTokenCount', 1)
+        ->assertSee('Refused requests (24 hours)');
+});
+
+it('shows the open incidents and leaves out the closed ones', function () {
+    Incident::factory()->create(['title' => 'Leaked token', 'closed_at' => null]);
+    Incident::factory()->create(['title' => 'Old matter', 'closed_at' => now()]);
+
+    Livewire::test('pages::dashboard')->assertSee('Leaked token')->assertDontSee('Old matter');
+});
+
+it('shows no incident panel when nothing is open', function () {
+    expect(Livewire::test('pages::dashboard')->html())->not->toContain('data-test="open-incidents"');
 });

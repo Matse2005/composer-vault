@@ -1,21 +1,38 @@
 @props(['credential', 'project', 'canManage' => false, 'rotationDays' => null])
 
-<div {{ $attributes->class('flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-b-0') }}>
-    <span class="flex size-9 flex-none items-center justify-center rounded-card bg-surface-hover">
-        <x-vault.credential-type-icon :type="$credential->type" />
-    </span>
+<div {{ $attributes->class('flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-sunken') }}>
+    <x-vault.credential-type-icon :type="$credential->type" tile />
     <div class="min-w-0 flex-1">
         @if ($canManage)
-            <flux:link :href="route('credentials.edit', [$project, $credential])" wire:navigate class="font-medium">{{ $credential->name }}</flux:link>
+            <flux:modal.trigger :name="'edit-credential-'.$credential->id">
+                <button type="button" class="block max-w-full truncate text-start font-medium text-ink hover:text-accent" data-test="credential-open">{{ $credential->name }}</button>
+            </flux:modal.trigger>
         @else
-            <span class="font-medium text-ink">{{ $credential->name }}</span>
+            <span class="block truncate font-medium text-ink">{{ $credential->name }}</span>
         @endif
-        <div class="text-small text-ink-subtle"><span class="font-mono text-ink-muted">{{ $credential->host }}</span>, {{ $credential->type->label() }}</div>
+        <div class="truncate text-small text-ink-subtle"><span class="font-mono text-ink-muted">{{ $credential->host }}</span>, {{ $credential->type->label() }}</div>
     </div>
-    <div class="flex items-center gap-2 text-small text-ink-subtle">
+    <div class="flex items-center gap-3 text-small text-ink-subtle max-sm:hidden">
         @if ($rotationDays !== null && $credential->secret_changed_at->lt(now()->subDays($rotationDays)))
             <x-vault.status-badge status="warning" :label="__('Rotation due')" />
         @endif
         <span class="whitespace-nowrap" title="{{ $credential->secret_changed_at }}">{{ __('Secret changed :time', ['time' => $credential->secret_changed_at->diffForHumans()]) }}</span>
     </div>
+    @if ($canManage)
+        <flux:dropdown align="end">
+            <flux:button size="sm" variant="ghost" icon="ellipsis-vertical" :aria-label="__('Actions for :name', ['name' => $credential->name])" />
+            <flux:menu>
+                <flux:modal.trigger :name="'edit-credential-'.$credential->id">
+                    <flux:menu.item icon="pencil-square">{{ __('Edit') }}</flux:menu.item>
+                </flux:modal.trigger>
+                <flux:modal.trigger :name="'move-credential-'.$credential->id">
+                    <flux:menu.item icon="arrow-right-circle">{{ __('Move to project') }}</flux:menu.item>
+                </flux:modal.trigger>
+                <flux:menu.separator />
+                <flux:modal.trigger :name="'delete-credential-'.$credential->id">
+                    <flux:menu.item icon="trash" variant="danger">{{ __('Delete') }}</flux:menu.item>
+                </flux:modal.trigger>
+            </flux:menu>
+        </flux:dropdown>
+    @endif
 </div>

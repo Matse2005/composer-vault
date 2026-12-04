@@ -191,3 +191,11 @@ it('never calls the vault compliant', function () {
 
     expect(strtolower($text))->not->toContain('gdpr compliant')->not->toContain('nis2 compliant')->not->toContain('is compliant');
 });
+
+it('counts the controls per status', function () {
+    $this->actingAs(User::factory()->withTwoFactor()->create());
+
+    $counts = Livewire::test('pages::compliance.report')->instance()->counts();
+
+    expect(array_sum($counts))->toBe(count(app(ComplianceReport::class)->controls()));
+});

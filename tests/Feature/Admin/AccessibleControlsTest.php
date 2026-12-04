@@ -16,7 +16,7 @@ it('gives every filter on the log pages an accessible name', function (string $p
     }
 })->with([
     'access log' => ['pages::logs.access', ['Filter on result', 'Filter on token', 'Filter on project']],
-    'audit log' => ['pages::logs.audit', ['Filter on action', 'Filter on admin', 'Filter on subject']],
+    'audit log' => ['pages::logs.audit', ['Filter on action', 'Filter on user', 'Filter on subject']],
     'projects' => ['pages::projects.index', ['Search projects']],
 ]);
 

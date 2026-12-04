@@ -32,9 +32,50 @@ new #[Title('Access log')] class extends Component {
     #[Url]
     public string $to = '';
 
+    #[Url(as: 'q')]
+    public string $search = '';
+
+    public function clearFilters(): void
+    {
+        $this->reset('result', 'token', 'project', 'from', 'to', 'search');
+        $this->resetPage();
+    }
+
+    /**
+     * The active filters, for the removable chips above the table.
+     *
+     * @return array<int, array{property: string, label: string}>
+     */
+    #[Computed]
+    public function chips(): array
+    {
+        $chips = [];
+
+        if (trim($this->search) !== '') {
+            $chips[] = ['property' => 'search', 'label' => __('Search: :value', ['value' => $this->search])];
+        }
+        if (AccessResult::tryFrom($this->result) !== null) {
+            $chips[] = ['property' => 'result', 'label' => __('Result: :value', ['value' => $this->result])];
+        }
+        if ($this->project !== '' && ($project = $this->projects->firstWhere('id', $this->project))) {
+            $chips[] = ['property' => 'project', 'label' => __('Project: :value', ['value' => $project->slug])];
+        }
+        if ($this->token !== '' && ($token = $this->tokens->firstWhere('id', $this->token))) {
+            $chips[] = ['property' => 'token', 'label' => __('Token: :value', ['value' => $token->name])];
+        }
+        if ($this->day($this->from) !== null) {
+            $chips[] = ['property' => 'from', 'label' => __('From :value', ['value' => $this->from])];
+        }
+        if ($this->day($this->to) !== null) {
+            $chips[] = ['property' => 'to', 'label' => __('To :value', ['value' => $this->to])];
+        }
+
+        return $chips;
+    }
+
     public function updated(string $property): void
     {
-        if (in_array($property, ['result', 'token', 'project', 'from', 'to'], true)) {
+        if (in_array($property, ['result', 'token', 'project', 'from', 'to', 'search'], true)) {
             $this->resetPage();
         }
     }
@@ -61,8 +102,16 @@ new #[Title('Access log')] class extends Component {
         $from = $this->day($this->from);
         $to = $this->day($this->to);
 
-        return AccessLog::query()
+        return \App\Vault\Authorization\ProjectVisibility::limit(AccessLog::query(), auth()->user())
             ->with(['accessToken:id,project_id,token_prefix', 'project:id,slug'])
+            ->when(trim($this->search) !== '', function ($query): void {
+                $term = '%'.strtr(trim($this->search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+                $query->where(fn ($query) => $query
+                    ->whereRaw("lower(ip) like lower(?) escape '!'", [$term])
+                    ->orWhereRaw("lower(user_agent) like lower(?) escape '!'", [$term])
+                    ->orWhereIn('access_token_id', AccessToken::query()->whereRaw("lower(token_prefix) like lower(?) escape '!'", [$term])->select('id')));
+            })
             ->when($result !== null, fn ($query) => $query->where('result', $result->value))
             ->when($this->token !== '', fn ($query) => $query->where('access_token_id', $this->token))
             ->when($this->project !== '', fn ($query) => $query->where('project_id', $this->project))
@@ -79,7 +128,7 @@ new #[Title('Access log')] class extends Component {
     #[Computed]
     public function tokens(): Collection
     {
-        return AccessToken::query()->orderBy('name')->get(['id', 'name', 'token_prefix']);
+        return \App\Vault\Authorization\ProjectVisibility::limit(AccessToken::query(), auth()->user())->orderBy('name')->get(['id', 'name', 'token_prefix']);
     }
 
     /**
@@ -88,14 +137,16 @@ new #[Title('Access log')] class extends Component {
     #[Computed]
     public function projects(): Collection
     {
-        return Project::query()->orderBy('name')->get(['id', 'name', 'slug']);
+        return Project::query()->visibleTo(auth()->user())->orderBy('name')->get(['id', 'name', 'slug']);
     }
 }; ?>
 
 <section class="w-full space-y-6">
-    <flux:heading size="xl" level="1">{{ __('Access log') }}</flux:heading>
+    <x-vault.page-header :title="__('Access log')" :description="__('Every API request from a server, newest first.')" />
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-7">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :aria-label="__('Search the access log')" :placeholder="__('IP, token prefix or user agent')" clearable class="xl:col-span-2" />
+
         <flux:select wire:model.live="result" :aria-label="__('Filter on result')">
             <flux:select.option value="">{{ __('All results') }}</flux:select.option>
             @foreach (AccessResult::cases() as $case)
@@ -117,48 +168,57 @@ new #[Title('Access log')] class extends Component {
             @endforeach
         </flux:select>
 
-        <flux:input wire:model.live="from" type="date" :label="__('From')" />
-        <flux:input wire:model.live="to" type="date" :label="__('To')" />
+        <flux:input wire:model.live="from" type="date" :aria-label="__('From')" />
+        <flux:input wire:model.live="to" type="date" :aria-label="__('To')" />
     </div>
 
-    @if ($this->logs->isEmpty())
-        <div class="rounded-panel border border-dashed border-border-strong bg-surface p-10 text-center">
-            <flux:text>{{ __('No requests match. The API writes one row for every request to the composer-auth endpoint.') }}</flux:text>
-        </div>
-    @else
-        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-sm">
-            <table class="w-full text-start text-sm">
-                <thead class="bg-surface-sunken text-ink-muted">
-                    <tr>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Time') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Result') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Token') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('Project') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('IP') }}</th>
-                        <th class="px-4 py-2 text-start font-medium">{{ __('User agent') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    @foreach ($this->logs as $log)
-                        <tr wire:key="log-{{ $log->id }}">
-                            <td class="px-4 py-2" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
-                            <td class="px-4 py-2 font-mono text-xs">{{ $log->result->value }}</td>
-                            <td class="px-4 py-2 font-mono text-xs">
-                                @if ($log->accessToken)
-                                    @can('tokens.manage')<flux:link :href="route('tokens.show', [$log->accessToken->project_id, $log->accessToken])" wire:navigate>cv_{{ $log->accessToken->token_prefix }}...</flux:link>@elsecv_{{ $log->accessToken->token_prefix }}...@endcan
-                                @else
-                                    -
-                                @endif
-                            </td>
-                            <td class="px-4 py-2">{{ $log->project?->slug ?? $log->requested_slug ?? '-' }}</td>
-                            <td class="px-4 py-2 font-mono text-xs">{{ $log->ip }}</td>
-                            <td class="px-4 py-2 text-xs" title="{{ $log->user_agent }}">{{ Str::limit((string) $log->user_agent, 60) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+    <x-vault.filter-chips :chips="$this->chips" />
 
-        <flux:pagination :paginator="$this->logs" />
-    @endif
+    <div class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel" data-test="log-panel"><div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-start text-small [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+            <thead>
+                <tr class="bg-surface-sunken text-caption text-ink-subtle">
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Time') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Result') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Token') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Project') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('IP') }}</th>
+                    <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('User agent') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+                @forelse ($this->logs as $log)
+                    <tr wire:key="log-{{ $log->id }}">
+                        <td class="whitespace-nowrap px-4 py-3 text-ink-muted" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
+                        <td class="px-4 py-3"><span class="inline-flex rounded-control px-2 py-0.5 font-mono text-caption {{ $log->result->value === 'ok' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger' }}">{{ $log->result->value }}</span></td>
+                        <td class="px-4 py-3 font-mono text-caption">
+                            @if ($log->accessToken)
+                                @can('tokens.manage')
+                                    <flux:link :href="route('tokens.show', [$log->accessToken->project_id, $log->accessToken])" wire:navigate>cv_{{ $log->accessToken->token_prefix }}...</flux:link>
+                                @else
+                                    cv_{{ $log->accessToken->token_prefix }}...
+                                @endcan
+                            @else
+                                -
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 font-mono text-caption">{{ $log->project?->slug ?? $log->requested_slug ?? '-' }}</td>
+                        <td class="px-4 py-3 font-mono text-caption">{{ $log->ip }}</td>
+                        <td class="max-w-[240px] truncate px-4 py-3 text-ink-subtle" title="{{ $log->user_agent }}">{{ Str::limit((string) $log->user_agent, 60) }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-ink-muted" data-test="table-empty">
+                            {{ __('No requests match. The API writes one row for every request to the composer-auth endpoint.') }}
+                            @if (count($this->chips) > 0)
+                                <button type="button" wire:click="clearFilters" class="ms-1 underline">{{ __('Clear filters') }}</button>
+                            @endif
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+        </div>
+        <x-vault.pagination-bar :paginator="$this->logs" class="border-t border-border px-4 py-3" />
+    </div>
 </section>
