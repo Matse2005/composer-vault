@@ -60,29 +60,26 @@ new #[Title('Settings history')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout :card="false">
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Settings history') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('Every change of a setting with the old and the new value. Contact details and secrets are never shown. Restoring a value is a normal change: it needs the same permission and is audited.') }}</flux:text>
+<x-vault.settings-layout :heading="__('Settings history')" :subheading="__('Every change of a setting with the old and the new value. Contact details and secrets are never shown. Restoring a value is a normal change: it needs the same permission and is audited.')">
+    <div class="flex max-w-4xl flex-col gap-3 px-6 py-8 sm:px-10">
+        <flux:error name="restore" />
+
+        @forelse ($this->entries as $entry)
+            <div wire:key="entry-{{ $entry->sequence }}" class="space-y-2 border border-border bg-surface px-4 py-3">
+                <div class="text-sm text-ink-muted" title="{{ $entry->created_at }}">#{{ $entry->sequence }}, {{ $entry->created_at?->diffForHumans() }}</div>
+                @foreach ((array) ($entry->properties['changes'] ?? []) as $key => $change)
+                    <div wire:key="change-{{ $entry->sequence }}-{{ $key }}" class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span><span class="font-mono">{{ $key }}</span>: {{ is_scalar($change['old'] ?? null) || ($change['old'] ?? null) === null ? json_encode($change['old'] ?? null) : '...' }} &rarr; {{ is_scalar($change['new'] ?? null) || ($change['new'] ?? null) === null ? json_encode($change['new'] ?? null) : '...' }}</span>
+                        @if ($this->canRestore($key, $change['old'] ?? null))
+                            <flux:button size="xs" wire:click="restore({{ $entry->sequence }}, '{{ $key }}')">{{ __('Restore this value') }}</flux:button>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @empty
+            <flux:text>{{ __('No setting has been changed yet.') }}</flux:text>
+        @endforelse
+
+        {{ $this->entries->links() }}
     </div>
-
-    <flux:error name="restore" />
-
-    @forelse ($this->entries as $entry)
-        <div wire:key="entry-{{ $entry->sequence }}" class="space-y-2 rounded-panel border border-border bg-surface shadow-panel p-4">
-            <div class="text-sm text-ink-muted" title="{{ $entry->created_at }}">#{{ $entry->sequence }}, {{ $entry->created_at?->diffForHumans() }}</div>
-            @foreach ((array) ($entry->properties['changes'] ?? []) as $key => $change)
-                <div wire:key="change-{{ $entry->sequence }}-{{ $key }}" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span><span class="font-mono">{{ $key }}</span>: {{ is_scalar($change['old'] ?? null) || ($change['old'] ?? null) === null ? json_encode($change['old'] ?? null) : '...' }} &rarr; {{ is_scalar($change['new'] ?? null) || ($change['new'] ?? null) === null ? json_encode($change['new'] ?? null) : '...' }}</span>
-                    @if ($this->canRestore($key, $change['old'] ?? null))
-                        <flux:button size="xs" wire:click="restore({{ $entry->sequence }}, '{{ $key }}')">{{ __('Restore this value') }}</flux:button>
-                    @endif
-                </div>
-            @endforeach
-        </div>
-    @empty
-        <flux:text>{{ __('No setting has been changed yet.') }}</flux:text>
-    @endforelse
-
-    {{ $this->entries->links() }}
 </x-vault.settings-layout>

@@ -17,15 +17,19 @@ class ComposerAuthBuilder
      * Group the credentials of a project by type and host. Only types with at least one entry are present.
      * A secret that cannot be decrypted fails the whole build, so no partial credentials are ever returned.
      *
+     * @param  bool  $localOnly  Only the credentials that are marked as available on developer machines.
      * @return array<string, array<string, array{username: string, password: string}|string>>
      *
      * @throws DecryptionFailedException
      */
-    public function build(Project $project): array
+    public function build(Project $project, bool $localOnly = false): array
     {
         $body = [];
 
-        $credentials = $project->credentials()->orderBy('host')->get();
+        $credentials = $project->credentials()
+            ->when($localOnly, fn ($query) => $query->where('available_locally', true))
+            ->orderBy('host')
+            ->get();
 
         foreach (CredentialType::cases() as $type) {
             $entries = [];

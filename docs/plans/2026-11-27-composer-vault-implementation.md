@@ -7,7 +7,7 @@ Design: [2026-11-27-composer-vault-design.md](2026-11-27-composer-vault-design.m
 
 Two public repositories, both MIT, built in parallel tracks that meet at an end-to-end test:
 
-- `composer-vault-server`: Laravel 12, Livewire, Flux UI free, Pest.
+- `composer-vault-server`: Laravel 13, Livewire 4, Flux UI free, Pest, PHP 8.5 minimum.
 - `composer-vault-plugin`: Composer plugin, PHPUnit, no runtime dependencies beyond `composer-plugin-api`.
 
 Every task is test first: write the failing test, make it pass, commit. A task is done when its tests pass, static analysis is clean and the commit is in. Security-relevant tasks are marked with (S) and get a second review before merge.
@@ -19,9 +19,9 @@ The API contract in task S6 is the meeting point. The plugin track can start aga
 ### 0.1 Server repository
 
 - Create the repository from the Laravel Livewire starter kit (Flux UI free, Fortify).
-- Set PHP to `^8.2` in `composer.json`, require `ext-sodium`.
+- Set PHP to `^8.5` in `composer.json`, require `ext-sodium`.
 - Add Pest, Larastan (level 8), Laravel Pint.
-- GitHub Actions: tests on PHP 8.2, 8.3, 8.4 against SQLite, MySQL and PostgreSQL; Pint and Larastan as separate jobs.
+- GitHub Actions: tests on PHP 8.5 against SQLite, MySQL and PostgreSQL; Pint and Larastan as separate jobs.
 - Add `LICENSE` (MIT), `SECURITY.md`, `README.md` stub, `CONTRIBUTING.md`.
 - Remove public registration routes from the starter kit.
 
@@ -30,7 +30,7 @@ Done when: CI is green on an empty app and `/register` returns 404.
 ### 0.2 Plugin repository
 
 - `composer.json`: type `composer-plugin`, `php: ^8.2`, `composer-plugin-api: ^2.0`, `extra.class` pointing at the plugin class. Dev: `composer/composer`, PHPUnit, PHPStan (level max).
-- GitHub Actions: tests on PHP 8.2 to 8.4 with Composer 2.2 (LTS) and latest 2.x.
+- GitHub Actions: tests on PHP 8.2 to 8.5 with Composer 2.2 (LTS) and latest 2.x.
 - `LICENSE` (MIT), `SECURITY.md`, `README.md` stub.
 
 Done when: CI is green with an empty plugin class that activates.
@@ -39,7 +39,7 @@ Done when: CI is green with an empty plugin class that activates.
 
 ### S1 Data model
 
-- Migrations and models: `projects`, `credentials`, `credential_project`, `access_tokens`, `access_token_project`, `access_logs`, `audit_logs`.
+- Migrations and models: `projects`, `credentials`, `credential_project`, `access_tokens`, `access_token_project`, `access_logs`, `audit_log_head`. The audit log table comes from `spatie/laravel-activitylog` (see `server/packages-review.md`); the detailed per-phase plans in `server/` supersede this file where they differ.
 - Unique index on `projects.slug` and `access_tokens.token_prefix`.
 - Validation rule: per project at most one credential per host (enforced in a domain service, tested at that level, because a pivot unique index cannot see `host`).
 - Factories for every model.

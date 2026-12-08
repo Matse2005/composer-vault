@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Ends the session of a deactivated admin. Sends every authenticated admin without a second factor (a confirmed authenticator app or at least one passkey) to
- * the security page, where it can be set up. Only the routes needed for that setup and for logging out stay open.
+ * a separate setup page that has no navigation. Only the routes needed for that setup and for logging out stay open.
  */
 class EnsureSecondFactor
 {
@@ -23,7 +23,7 @@ class EnsureSecondFactor
      * @var array<int, string>
      */
     public const ALLOWED_ROUTES = [
-        'security.edit',
+        'second-factor.setup',
         'password.confirm',
         'password.confirm.store',
         'password.confirmation',
@@ -51,6 +51,6 @@ class EnsureSecondFactor
             return $next($request);
         }
 
-        return redirect()->route('security.edit')->with('second_factor_required', self::MESSAGE);
+        return redirect()->route('second-factor.setup')->with('second_factor_required', self::MESSAGE);
     }
 }

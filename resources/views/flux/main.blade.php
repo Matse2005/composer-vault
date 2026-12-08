@@ -7,7 +7,7 @@
 
 @php
 $classes = Flux::classes('[grid-area:main] bg-[image:var(--vault-glow)] bg-no-repeat')
-    ->add($inset ? 'p-6 lg:p-10' : 'p-6 lg:p-8')
+    ->add($inset ? 'p-6 lg:p-10' : 'p-6 sm:p-10')
     ->add($inset ? 'min-w-0 min-h-0 [:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 lg:m-2 lg:rounded-xl lg:border lg:[:where(&)]:border-zinc-200 lg:shadow-xs dark:lg:[:where(&)]:border-zinc-700' : '')
     ->add($inset ? 'lg:overflow-y-auto lg:overscroll-contain' : '')
     ->add('[[data-flux-container]_&]:px-0') // If there is a wrapping container, let IT handle the x padding...

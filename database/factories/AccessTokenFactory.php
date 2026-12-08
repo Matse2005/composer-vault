@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\AccessTokenKind;
 use App\Models\AccessToken;
 use App\Models\Project;
+use App\Models\User;
 use App\Vault\Tokens\TokenIssuer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -34,6 +36,7 @@ class AccessTokenFactory extends Factory
         return [
             'project_id' => Project::factory(),
             'name' => fake()->unique()->slug(2),
+            'kind' => AccessTokenKind::Server,
             'token_prefix' => Str::random(8),
             'token_hash' => hash('sha256', Str::random(40)),
             'allowed_ips' => null,
@@ -68,6 +71,18 @@ class AccessTokenFactory extends Factory
     {
         return self::$plainTokens[$token->token_prefix]
             ?? throw new LogicException('This token was not built with withPlainToken().');
+    }
+
+    /**
+     * Make the token a local token of the given developer.
+     */
+    public function local(?User $owner = null): static
+    {
+        return $this->state(fn (): array => [
+            'kind' => AccessTokenKind::Local,
+            'created_by' => $owner?->getKey() ?? User::factory(),
+            'expires_at' => now()->addDays(7),
+        ]);
     }
 
     /**

@@ -117,5 +117,5 @@ it('keeps the page behind the second factor', function () {
     auth()->logout();
     $this->actingAs(User::factory()->create());
 
-    $this->get(route('projects.index'))->assertRedirect(route('security.edit'));
+    $this->get(route('projects.index'))->assertRedirect(route('second-factor.setup'));
 });

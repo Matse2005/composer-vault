@@ -219,7 +219,7 @@ new #[Title('Users')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-8">
+<section class="w-full">
     <x-vault.page-header :title="__('Users')" :description="__('Everyone in the company who has an account, their role, and which projects they can open. Only Owners and Admins give access to a project.')">
         <x-slot:actions>
             @can('roles.manage')
@@ -233,14 +233,14 @@ new #[Title('Users')] class extends Component {
         </x-slot:actions>
     </x-vault.page-header>
 
-    <flux:error name="deactivate" />
+    <flux:error name="deactivate" class="px-6 py-3 sm:px-10" />
 
-    <section class="space-y-3" aria-labelledby="active-users-heading">
-        <flux:heading size="lg" level="2" id="active-users-heading">{{ __('Active users') }}</flux:heading>
+    <section class="-mx-6 border-b border-border sm:-mx-10" aria-labelledby="active-users-heading">
+        <div class="border-b border-border px-6 py-4 sm:px-10"><flux:heading size="lg" level="2" id="active-users-heading">{{ __('Active users') }}</flux:heading></div>
 
-        <div class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel">
+        <div class="overflow-hidden">
             <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-start text-body [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+            <table class="w-full min-w-[960px] text-start text-body [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
                 <thead>
                     <tr class="bg-surface-sunken text-start text-caption text-ink-subtle">
                         <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Name') }}</th>
@@ -329,14 +329,14 @@ new #[Title('Users')] class extends Component {
         </div>
     </section>
 
-    <section class="space-y-3" aria-labelledby="pending-heading">
-        <flux:heading size="lg" level="2" id="pending-heading">{{ __('Pending invitations') }}</flux:heading>
+    <section class="-mx-6 border-b border-border sm:-mx-10" aria-labelledby="pending-heading">
+        <div class="border-b border-border px-6 py-4 sm:px-10"><flux:heading size="lg" level="2" id="pending-heading">{{ __('Pending invitations') }}</flux:heading></div>
 
         @if ($this->invitations->isEmpty())
-            <flux:text>{{ __('There are no pending invitations.') }}</flux:text>
+            <flux:text class="px-6 py-4 sm:px-10">{{ __('There are no pending invitations.') }}</flux:text>
         @else
-            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
-                <table class="w-full text-start text-body [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+            <div class="overflow-x-auto">
+                <table class="w-full text-start text-body [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
                     <thead>
                         <tr class="bg-surface-sunken text-caption text-ink-subtle">
                             <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Email') }}</th>
@@ -371,12 +371,12 @@ new #[Title('Users')] class extends Component {
     </section>
 
     @if ($this->deactivatedAdmins->isNotEmpty())
-        <details class="space-y-4" data-test="deactivated">
-            <summary class="cursor-pointer text-heading font-semibold">{{ __('Show deactivated (:count)', ['count' => $this->deactivatedAdmins->count()]) }}</summary>
-            <flux:heading size="lg" level="2" class="mt-4">{{ __('Deactivated users') }}</flux:heading>
+        <details class="-mx-6 border-b border-border sm:-mx-10" data-test="deactivated">
+            <summary class="cursor-pointer px-6 py-4 text-heading font-semibold sm:px-10">{{ __('Show deactivated (:count)', ['count' => $this->deactivatedAdmins->count()]) }}</summary>
+            <flux:heading size="lg" level="2" class="border-y border-border px-6 py-3 sm:px-10">{{ __('Deactivated users') }}</flux:heading>
 
-            <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
-                <table class="w-full text-start text-sm [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+            <div class="overflow-x-auto">
+                <table class="w-full text-start text-sm [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
                     <thead>
                         <tr class="bg-surface-sunken text-caption text-ink-subtle">
                             <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Name') }}</th>

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Rules\ProjectSlug;
 use App\Vault\Navigation\RecentProjects;
 use App\Vault\Settings\VaultSettings;
+use App\Vault\Tokens\IpAllowlist;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,11 @@ new #[Title('Project')] class extends Component {
 
     public string $notes = '';
 
+    public bool $localAccessEnabled = false;
+
+    /** One IP address or CIDR range per line. */
+    public string $productionAddresses = '';
+
     public string $deleteConfirmation = '';
 
     public string $accessUserId = '';
@@ -46,6 +52,8 @@ new #[Title('Project')] class extends Component {
         $this->name = $project->name;
         $this->slug = $project->slug;
         $this->notes = (string) $project->notes;
+        $this->localAccessEnabled = (bool) $project->local_access_enabled;
+        $this->productionAddresses = implode("\n", $project->production_addresses ?? []);
 
         app(RecentProjects::class)->record(auth()->user(), $project);
     }
@@ -89,7 +97,7 @@ new #[Title('Project')] class extends Component {
     #[Computed]
     public function tokens(): Collection
     {
-        return AccessToken::query()->where('project_id', $this->projectId)->orderBy('name')->get();
+        return AccessToken::query()->with('creator:id,name')->where('project_id', $this->projectId)->orderBy('name')->get();
     }
 
     #[Computed]
@@ -158,9 +166,34 @@ new #[Title('Project')] class extends Component {
         return $this->slug !== $this->project->slug;
     }
 
-    public function appUrl(): string
+    /**
+     * The commands that connect Composer to this project through the plugin. The token is never part of a command:
+     * the plugin asks for it on the terminal.
+     *
+     * @return array{plugin: string, login: string}
+     */
+    #[Computed]
+    public function pluginCommands(): array
     {
-        return rtrim((string) config('app.url'), '/');
+        $package = (string) config('vault.plugin_package');
+
+        return [
+            'plugin' => "composer global config allow-plugins.{$package} true\ncomposer global require {$package}",
+            'login' => 'composer vault:login --project '.$this->project->slug.' --url '.rtrim(url('/'), '/'),
+        ];
+    }
+
+    /**
+     * The production addresses of the form without blank lines, each trimmed.
+     *
+     * @return array<int, string>
+     */
+    private function productionAddressLines(): array
+    {
+        return array_values(array_filter(
+            array_map('trim', explode("\n", str_replace("\r", '', $this->productionAddresses))),
+            fn (string $line): bool => $line !== '',
+        ));
     }
 
     public function saveDetails(UpdateProject $updateProject): void
@@ -169,12 +202,29 @@ new #[Title('Project')] class extends Component {
             'name' => ['required', 'string', 'max:100'],
             'slug' => ['required', 'string', new ProjectSlug, Rule::unique('projects', 'slug')->ignore($this->projectId)],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'productionAddresses' => ['nullable', 'string', 'max:5000', function (string $attribute, mixed $value, \Closure $fail): void {
+                foreach ($this->productionAddressLines() as $index => $entry) {
+                    if (! IpAllowlist::isValidEntry($entry)) {
+                        $fail(__('Line :line is not an IP address or CIDR range: :entry', ['line' => $index + 1, 'entry' => $entry]));
+
+                        return;
+                    }
+                }
+            }],
         ]);
+
+        if ($this->localAccessEnabled && $this->productionAddressLines() === []) {
+            $this->addError('productionAddresses', __('Local access needs at least one production address, so the vault can refuse local tokens from there.'));
+
+            return;
+        }
 
         $updateProject->handle($this->project, [
             'name' => $validated['name'],
             'slug' => $validated['slug'],
             'notes' => $validated['notes'] === '' ? null : $validated['notes'],
+            'local_access_enabled' => $this->localAccessEnabled,
+            'production_addresses' => $this->productionAddressLines() ?: null,
         ]);
 
         unset($this->project);
@@ -243,10 +293,12 @@ new #[Title('Project')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
-    <div class="relative space-y-4 overflow-hidden rounded-panel border border-accent/10 bg-[image:var(--vault-band)] p-7 shadow-panel">
-        <div class="pointer-events-none absolute inset-0 bg-[image:var(--vault-dots)] bg-[length:14px_14px] [mask-image:linear-gradient(120deg,transparent_35%,black)]" aria-hidden="true"></div>
-        <flux:icon.folder class="pointer-events-none absolute -end-6 -top-6 size-48 text-accent/[0.07]" aria-hidden="true" />
+<section class="w-full">
+    <x-vault.band class="space-y-5 bg-[image:var(--vault-band)] sm:py-14">
+        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <div class="absolute inset-0 bg-[image:var(--vault-dots)] bg-[length:14px_14px] [mask-image:linear-gradient(120deg,transparent_35%,black)]"></div>
+            <flux:icon.folder class="absolute -end-6 -top-6 size-48 text-accent/[0.07]" />
+        </div>
         <nav aria-label="{{ __('Breadcrumb') }}" class="text-small text-ink-muted">
             <a href="{{ route('projects.index') }}" wire:navigate class="text-ink-muted no-underline hover:text-ink">{{ __('Projects') }}</a>
             <span class="px-1 text-ink-subtle">/</span>
@@ -263,7 +315,7 @@ new #[Title('Project')] class extends Component {
 
             <div class="flex flex-wrap gap-2">
                 <flux:modal.trigger name="use-in-composer">
-                    <flux:button icon="code-bracket">{{ __('Use in composer.json') }}</flux:button>
+                    <flux:button icon="code-bracket">{{ __('Connect Composer') }}</flux:button>
                 </flux:modal.trigger>
                 @can('credentials.manage')
                     <flux:modal.trigger name="add-credential">
@@ -288,10 +340,10 @@ new #[Title('Project')] class extends Component {
                 </span>
             </span>
         </div>
-    </div>
+    </x-vault.band>
 
-    <div class="flex flex-wrap items-start gap-6">
-        <div class="flex min-w-0 flex-[2_1_560px] flex-col gap-6">
+    <x-vault.band class="grid p-0! lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="flex min-w-0 flex-col">
             @can('credentials.view')
                 <x-vault.project-panel :title="__('Credentials')" data-test="credentials">
                     @if ($this->credentials->isNotEmpty())
@@ -326,37 +378,6 @@ new #[Title('Project')] class extends Component {
                 </x-vault.project-panel>
             @endcan
 
-            @canany(['admins.manage', 'projects.manage'])
-                <x-vault.project-panel :title="__('Project access')" :description="__('Owners and Admins see every project. Everyone else only sees the projects you add them to.')" data-test="project-access">
-                    @forelse ($this->accessUsers as $accessUser)
-                        <div wire:key="access-user-{{ $accessUser->id }}" class="flex items-center gap-3 border-b border-border px-4 py-3">
-                            <flux:avatar size="sm" :name="$accessUser->name" :initials="$accessUser->initials()" />
-                            <div class="min-w-0 flex-1">
-                                <div class="truncate font-medium">{{ $accessUser->name }}</div>
-                                <div class="truncate text-small text-ink-subtle">{{ $accessUser->email }}</div>
-                            </div>
-                            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="revokeAccess({{ $accessUser->id }})" :aria-label="__('Remove access of :name', ['name' => $accessUser->name])" />
-                        </div>
-                    @empty
-                        <p class="p-4 text-small text-ink-muted" data-test="access-empty">{{ __('No one else has access to this project yet.') }}</p>
-                    @endforelse
-
-                    @if ($this->grantableUsers->isNotEmpty())
-                        <form wire:submit="grantAccess" class="flex items-start gap-2 bg-surface-sunken p-4">
-                            <flux:select wire:model="accessUserId" :aria-label="__('User to add')" class="flex-1">
-                                <flux:select.option value="">{{ __('Add a user') }}</flux:select.option>
-                                @foreach ($this->grantableUsers as $grantable)
-                                    <flux:select.option value="{{ $grantable->id }}" wire:key="grantable-{{ $grantable->id }}">{{ $grantable->name }}</flux:select.option>
-                                @endforeach
-                            </flux:select>
-                            <flux:button type="submit" variant="primary">{{ __('Add') }}</flux:button>
-                        </form>
-                    @endif
-                </x-vault.project-panel>
-            @endcanany
-        </div>
-
-        <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
             @can('tokens.view')
                 <x-vault.project-panel :title="__('Server tokens')" data-test="tokens">
                     @can('tokens.manage')
@@ -368,26 +389,33 @@ new #[Title('Project')] class extends Component {
                     @endcan
 
                     @forelse ($this->tokens as $token)
-                        <div wire:key="token-{{ $token->id }}" class="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
+                        <div wire:key="token-{{ $token->id }}" class="flex items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
                             <div class="min-w-0 flex-1">
                                 @can('tokens.manage')
                                     <flux:link :href="route('tokens.show', [$this->project, $token])" wire:navigate class="font-mono text-small">{{ $token->name }}</flux:link>
                                 @else
                                     <span class="font-mono text-small">{{ $token->name }}</span>
                                 @endcan
-                                <div class="text-small text-ink-subtle">{{ $token->last_used_at ? __('used :time', ['time' => $token->last_used_at->diffForHumans()]) : __('never used') }}</div>
+                                <div class="text-small text-ink-subtle">
+                                    @if ($token->isLocal())
+                                        <span data-test="local-token-owner">{{ __('Local, :owner', ['owner' => $token->creator?->name ?? __('unknown')]) }}</span>,
+                                    @endif
+                                    {{ $token->last_used_at ? __('used :time', ['time' => $token->last_used_at->diffForHumans()]) : __('never used') }}
+                                </div>
                             </div>
                             <x-vault.status-badge :status="$token->isRevoked() ? 'revoked' : ($token->isExpired() ? 'expired' : 'active')" />
                         </div>
                     @empty
-                        <p class="p-4 text-small text-ink-muted">{{ __('No server tokens yet. Create one for each server that runs composer install for this project.') }}</p>
+                        <p class="px-5 py-4 text-small text-ink-muted">{{ __('No server tokens yet. Create one for each server that runs composer install for this project.') }}</p>
                     @endforelse
                 </x-vault.project-panel>
             @endcan
+        </div>
 
+        <div class="flex min-w-0 flex-col border-border max-lg:border-t lg:border-s">
             @can('logs.view')
                 <x-vault.project-panel :title="__('Recent activity')" data-test="activity">
-                    <div class="px-4 py-2">
+                    <div class="px-5 py-2">
                         @forelse ($this->activity as $event)
                             <div wire:key="activity-{{ $loop->index }}" class="flex items-start gap-2.5 py-2">
                                 <span class="mt-1.5 size-2 flex-none rounded-full {{ ['ok' => 'bg-success', 'refused' => 'bg-danger', 'change' => 'bg-accent'][$event['kind']] }}"></span>
@@ -407,18 +435,46 @@ new #[Title('Project')] class extends Component {
                 </x-vault.project-panel>
             @endcan
 
+            @canany(['admins.manage', 'projects.manage'])
+                <x-vault.project-panel :title="__('Project access')" :description="__('Owners and Admins see every project. Everyone else only sees the projects you add them to.')" data-test="project-access">
+                    @forelse ($this->accessUsers as $accessUser)
+                        <div wire:key="access-user-{{ $accessUser->id }}" class="flex items-center gap-3 border-b border-border px-5 py-3">
+                            <flux:avatar size="sm" :name="$accessUser->name" :initials="$accessUser->initials()" />
+                            <div class="min-w-0 flex-1">
+                                <div class="truncate font-medium">{{ $accessUser->name }}</div>
+                                <div class="truncate text-small text-ink-subtle">{{ $accessUser->email }}</div>
+                            </div>
+                            <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="revokeAccess({{ $accessUser->id }})" :aria-label="__('Remove access of :name', ['name' => $accessUser->name])" />
+                        </div>
+                    @empty
+                        <p class="px-5 py-4 text-small text-ink-muted" data-test="access-empty">{{ __('No one else has access to this project yet.') }}</p>
+                    @endforelse
+
+                    @if ($this->grantableUsers->isNotEmpty())
+                        <form wire:submit="grantAccess" class="flex items-start gap-2 px-5 py-4">
+                            <flux:select wire:model="accessUserId" :aria-label="__('User to add')" class="flex-1">
+                                <flux:select.option value="">{{ __('Add a user') }}</flux:select.option>
+                                @foreach ($this->grantableUsers as $grantable)
+                                    <flux:select.option value="{{ $grantable->id }}" wire:key="grantable-{{ $grantable->id }}">{{ $grantable->name }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                            <flux:button type="submit" variant="primary">{{ __('Add') }}</flux:button>
+                        </form>
+                    @endif
+                </x-vault.project-panel>
+            @endcanany
 
             @can('projects.manage')
                 <x-vault.project-panel :title="__('Project settings')" :description="__('Change the name, the slug and the notes of this project.')" data-test="project-settings">
-                    <div class="p-4">
+                    <div class="px-5 py-4">
                         <flux:modal.trigger name="edit-project">
                             <flux:button icon="pencil-square">{{ __('Edit project') }}</flux:button>
                         </flux:modal.trigger>
                     </div>
                 </x-vault.project-panel>
 
-                <section class="overflow-hidden rounded-panel border border-danger/30 bg-surface shadow-panel">
-                    <div class="space-y-3 p-4">
+                <section class="px-5 py-5">
+                    <div class="space-y-3 border border-danger/30 bg-danger-soft p-4">
                         <div>
                             <h2 class="text-heading font-semibold">{{ __('Delete project') }}</h2>
                             <p class="text-small text-ink-subtle">{{ __('The credentials and the server tokens of this project are deleted with it.') }}</p>
@@ -431,7 +487,7 @@ new #[Title('Project')] class extends Component {
                 </section>
             @endcan
         </div>
-    </div>
+    </x-vault.band>
 
     @can('projects.manage')
         <x-vault.confirm-modal name="delete-project" :title="__('Delete this project?')" :text="__('This cannot be undone. These are deleted with the project:')" :confirm="$this->project->slug" action="delete" :button="__('Delete project')" model="deleteConfirmation">
@@ -481,6 +537,17 @@ new #[Title('Project')] class extends Component {
                     <flux:error name="notes" />
                 </flux:field>
 
+                <div class="space-y-3 border-t border-border pt-4" data-test="local-access">
+                    <flux:switch wire:model.live="localAccessEnabled" :label="__('Local access for developers')" :description="__('Developers make their own local token for this project. It only returns credentials marked as available locally, and it expires after :days days at most.', ['days' => config('vault.local_token_max_days')])" />
+
+                    <flux:field>
+                        <flux:label>{{ __('Production addresses') }}</flux:label>
+                        <flux:textarea wire:model="productionAddresses" rows="3" placeholder="203.0.113.7&#10;10.0.0.0/8" />
+                        <flux:text class="mt-1">{{ __('One IP address or CIDR range per line. A local token is refused from these addresses, so list every server that runs this project. Required when local access is on.') }}</flux:text>
+                        <flux:error name="productionAddresses" />
+                    </flux:field>
+                </div>
+
                 <x-vault.modal-footer>
                     <flux:modal.close>
                         <flux:button type="button" variant="ghost">{{ __('Cancel') }}</flux:button>
@@ -495,7 +562,7 @@ new #[Title('Project')] class extends Component {
         @livewire('pages::credentials.create', ['project' => $this->project->id, 'modal' => true])
 
         @foreach ($this->credentials as $credential)
-            @livewire('pages::credentials.edit', ['project' => $this->project->id, 'credential' => $credential->id, 'modal' => true], key('credential-modals-'.$credential->id))
+            @livewire('pages::credentials.edit', ['project' => $this->project->id, 'credential' => $credential->id], key('credential-modals-'.$credential->id))
         @endforeach
     @endcan
 
@@ -503,11 +570,24 @@ new #[Title('Project')] class extends Component {
         @livewire('pages::tokens.create', ['project' => $this->project->id, 'modal' => true])
     @endcan
 
-    <flux:modal name="use-in-composer" class="min-w-[22rem] max-w-xl">
-        <div class="space-y-4">
-            <flux:heading size="lg">{{ __('Use in composer.json') }}</flux:heading>
-            <flux:text>{{ __('Give the server a token of this project in COMPOSER_VAULT_TOKEN, then fetch the credentials:') }}</flux:text>
-            <pre class="overflow-x-auto rounded-card bg-surface-hover p-3 font-mono text-xs" data-test="curl-line">export COMPOSER_AUTH=$(curl -fsS -H "Authorization: Bearer $COMPOSER_VAULT_TOKEN" {{ $this->appUrl() }}/api/v1/projects/{{ $this->project->slug }}/composer-auth)</pre>
+    <flux:modal name="use-in-composer" class="w-full md:w-136">
+        <div class="space-y-5" data-test="connect-composer">
+            <div class="space-y-1">
+                <flux:heading size="lg">{{ __('Connect Composer') }}</flux:heading>
+                <flux:text>{{ __('The plugin loads the credentials of this project from the vault on every Composer command. No auth.json is needed.') }}</flux:text>
+            </div>
+
+            <div class="space-y-2">
+                <flux:text class="text-small">{{ __('1. Once per machine, install the plugin.') }}</flux:text>
+                <x-vault.copy-field :value="$this->pluginCommands['plugin']" multiline data-test="plugin-command" />
+            </div>
+
+            <div class="space-y-2">
+                <flux:text class="text-small">{{ __('2. In the project folder, store a token of this project. The plugin asks for it on the terminal, so it stays out of the shell history.') }}</flux:text>
+                <x-vault.copy-field :value="$this->pluginCommands['login']" data-test="login-command" />
+            </div>
+
+            <flux:text class="text-small">{{ __('3. Run composer install as usual. Create the token on this page under Server tokens.') }}</flux:text>
         </div>
     </flux:modal>
 </section>

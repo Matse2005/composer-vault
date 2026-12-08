@@ -31,18 +31,18 @@ $iconClasses = Flux::classes('size-[18px] text-ink-muted')
     ->add('in-data-flux-sidebar-group-dropdown:text-zinc-400! dark:in-data-flux-sidebar-group-dropdown:text-white/80!')
     ->add('[[data-flux-sidebar-item]:hover_&]:text-current!')
     ->add('[[data-flux-sidebar-item][data-active]_&]:text-current!')
-    ->add('[[data-flux-sidebar-item][data-current]_&]:text-accent');
+    ->add('[[data-flux-sidebar-item][data-current]_&]:text-ink');
 
 $classes = Flux::classes()
-    ->add('h-8 in-data-flux-sidebar-on-mobile:h-10 relative flex items-center gap-2.5 rounded-card transition-colors duration-150')
-    ->add('before:absolute before:-start-3 before:top-2 before:bottom-2 before:w-[3px] before:rounded-e-full before:bg-accent before:opacity-0 before:transition-opacity data-current:before:opacity-100')
+    ->add('min-h-11 relative flex items-center gap-3 transition-colors duration-150')
+    ->add('data-current:shadow-[inset_2px_0_0_var(--vault-accent)]')
     ->add('in-data-flux-sidebar-collapsed-desktop:w-10 in-data-flux-sidebar-collapsed-desktop:justify-center')
-    ->add('py-0 text-start w-full px-2.5 text-body has-data-flux-navlist-badge:not-in-data-flux-sidebar-collapsed-desktop:pe-1.5 my-px')
+    ->add('py-0 text-start w-full px-5 text-body has-data-flux-navlist-badge:not-in-data-flux-sidebar-collapsed-desktop:pe-3')
     ->add('text-ink')
     ->add(match ($accent) {
         true => [
-            'data-current:text-accent hover:data-current:text-accent data-current:bg-accent-soft data-current:font-medium data-current:shadow-[inset_0_0_0_1px_rgb(21_94_117/0.10)]',
-            'hover:text-ink hover:bg-surface-hover hover:data-current:bg-accent-soft',
+            'data-current:text-ink data-current:bg-surface-hover data-current:font-medium',
+            'hover:text-ink hover:bg-surface-hover',
             // Keep the hover treatment while a popover this item triggers, or one inside it, is open...
             'not-data-current:data-open:text-zinc-800 dark:not-data-current:data-open:text-white dark:not-data-current:data-open:bg-white/[7%] not-data-current:data-open:bg-zinc-800/5',
             'not-data-current:has-data-open:text-zinc-800 dark:not-data-current:has-data-open:text-white dark:not-data-current:has-data-open:bg-white/[7%] not-data-current:has-data-open:bg-zinc-800/5',

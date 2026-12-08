@@ -191,21 +191,17 @@ it('cannot be pointed at another credential through the locked id', function () 
     expect(fn () => editCredential($this->credential)->set('credentialId', $other->id))->toThrow(Exception::class);
 });
 
-it('gives a 404 for a credential that does not exist', function () {
-    $this->get(route('credentials.edit', [$this->project, '01HZZZZZZZZZZZZZZZZZZZZZZZ']))->assertNotFound();
-});
-
-it('renders the edit page without ever decrypting the secret', function () {
+it('renders the project page with the credential modals without ever decrypting the secret', function () {
     config(['vault.key' => vaultTestKey(9)]);
 
-    $this->get(route('credentials.edit', [$this->project, $this->credential]))->assertOk()->assertSeeLivewire('pages::credentials.edit');
+    $this->get(route('projects.show', $this->project))->assertOk()->assertSeeLivewire('pages::credentials.edit');
 
     expect(fn () => $this->credential->fresh()->revealSecret())->toThrow(DecryptionFailedException::class);
 });
 
 function credentialModals(Credential $credential): Testable
 {
-    return Livewire::test('pages::credentials.edit', ['project' => $credential->project_id, 'credential' => $credential->id, 'modal' => true]);
+    return Livewire::test('pages::credentials.edit', ['project' => $credential->project_id, 'credential' => $credential->id]);
 }
 
 it('renders an edit, a move and a delete modal for the credential in modal mode', function () {

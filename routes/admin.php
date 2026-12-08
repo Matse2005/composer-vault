@@ -26,9 +26,10 @@ Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
     Route::livewire('projects/create', 'pages::projects.create')->name('projects.create')->middleware('can:'.Ability::ProjectsManage);
     Route::livewire('projects/{project}', 'pages::projects.show')->name('projects.show')->middleware('can:'.Ability::ProjectsView);
 
+    Route::livewire('local-tokens', 'pages::tokens.local')->name('tokens.local')->middleware('can:'.Ability::TokensLocal);
+
     Route::scopeBindings()->prefix('projects/{project}')->group(function () {
         Route::livewire('credentials/create', 'pages::credentials.create')->name('credentials.create')->middleware('can:'.Ability::CredentialsManage);
-        Route::livewire('credentials/{credential}', 'pages::credentials.edit')->name('credentials.edit')->middleware('can:'.Ability::CredentialsManage);
 
         Route::livewire('tokens/create', 'pages::tokens.create')->name('tokens.create')->middleware('can:'.Ability::TokensManage);
         Route::livewire('tokens/{accessToken}', 'pages::tokens.show')->name('tokens.show')->middleware('can:'.Ability::TokensManage);

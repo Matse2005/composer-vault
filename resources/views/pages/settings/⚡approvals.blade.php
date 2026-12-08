@@ -72,47 +72,50 @@ new #[Title('Approvals')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout :card="false">
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Approvals') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('Critical changes wait here for an Owner other than the one who proposed them. A change that nobody decides within 24 hours expires.') }}</flux:text>
-    </div>
-
+<x-vault.settings-layout :heading="__('Approvals')" :subheading="__('Critical changes wait here for an Owner other than the one who proposed them. A change that nobody decides within 24 hours expires.')">
     @if ($this->oneOwnerOnly())
-        <flux:callout variant="secondary" icon="information-circle"><flux:callout.text>{{ __('Approval is on, but only one Owner is active, so changes apply directly. Invite a second Owner to use approvals.') }}</flux:callout.text></flux:callout>
+        <div class="px-6 pt-4 sm:px-10">
+            <flux:callout variant="secondary" icon="information-circle"><flux:callout.text>{{ __('Approval is on, but only one Owner is active, so changes apply directly. Invite a second Owner to use approvals.') }}</flux:callout.text></flux:callout>
+        </div>
     @endif
 
-    <flux:error name="decision" />
+    <div class="px-6 sm:px-10"><flux:error name="decision" /></div>
 
-    <div class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Waiting') }}</flux:heading>
-        @forelse ($this->pending as $change)
-            <div wire:key="pending-{{ $change->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-surface shadow-panel p-4">
-                <div>
-                    <div class="font-medium">{{ $this->describe($change) }}</div>
-                    <div class="text-sm text-ink-muted">{{ __('Proposed by :name, expires :time', ['name' => $change->proposer?->name ?? __('a removed admin'), 'time' => $change->expires_at->diffForHumans()]) }}</div>
-                </div>
-                <div class="flex gap-2">
-                    @if ($change->proposed_by !== auth()->id())
-                        <flux:button size="sm" variant="primary" wire:click="approve('{{ $change->id }}')">{{ __('Approve') }}</flux:button>
-                    @endif
-                    <flux:button size="sm" wire:click="reject('{{ $change->id }}')">{{ $change->proposed_by === auth()->id() ? __('Withdraw') : __('Reject') }}</flux:button>
-                </div>
+    <x-vault.settings-group>
+        <x-vault.settings-row :label="__('Waiting')">
+            <div class="flex w-full flex-col gap-3">
+                @forelse ($this->pending as $change)
+                    <div wire:key="pending-{{ $change->id }}" class="flex flex-wrap items-center justify-between gap-3 border border-border bg-surface px-4 py-3">
+                        <div>
+                            <div class="font-medium">{{ $this->describe($change) }}</div>
+                            <div class="text-sm text-ink-muted">{{ __('Proposed by :name, expires :time', ['name' => $change->proposer?->name ?? __('a removed admin'), 'time' => $change->expires_at->diffForHumans()]) }}</div>
+                        </div>
+                        <div class="flex gap-2">
+                            @if ($change->proposed_by !== auth()->id())
+                                <flux:button size="sm" variant="primary" wire:click="approve('{{ $change->id }}')">{{ __('Approve') }}</flux:button>
+                            @endif
+                            <flux:button size="sm" wire:click="reject('{{ $change->id }}')">{{ $change->proposed_by === auth()->id() ? __('Withdraw') : __('Reject') }}</flux:button>
+                        </div>
+                    </div>
+                @empty
+                    <flux:text>{{ __('Nothing is waiting.') }}</flux:text>
+                @endforelse
             </div>
-        @empty
-            <flux:text>{{ __('Nothing is waiting.') }}</flux:text>
-        @endforelse
-    </div>
+        </x-vault.settings-row>
+    </x-vault.settings-group>
 
-    <div class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Recently decided') }}</flux:heading>
-        @forelse ($this->decided as $change)
-            <div wire:key="decided-{{ $change->id }}" class="flex justify-between rounded-card border border-border px-4 py-2 text-sm">
-                <span>{{ $this->describe($change) }}</span>
-                <span>{{ $change->status === 'pending' ? __('expired') : __($change->status) }}</span>
+    <x-vault.settings-group class="border-b-0">
+        <x-vault.settings-row :label="__('Recently decided')">
+            <div class="flex w-full flex-col gap-2">
+                @forelse ($this->decided as $change)
+                    <div wire:key="decided-{{ $change->id }}" class="flex justify-between border border-border px-4 py-2 text-sm">
+                        <span>{{ $this->describe($change) }}</span>
+                        <span>{{ $change->status === 'pending' ? __('expired') : __($change->status) }}</span>
+                    </div>
+                @empty
+                    <flux:text>{{ __('No change was decided yet.') }}</flux:text>
+                @endforelse
             </div>
-        @empty
-            <flux:text>{{ __('No change was decided yet.') }}</flux:text>
-        @endforelse
-    </div>
+        </x-vault.settings-row>
+    </x-vault.settings-group>
 </x-vault.settings-layout>

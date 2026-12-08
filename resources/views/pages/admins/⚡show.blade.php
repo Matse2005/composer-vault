@@ -89,7 +89,7 @@ new #[Title('User')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
+<section class="w-full">
     <x-vault.page-header :title="$this->admin->name" :description="$this->admin->email">
         <x-slot:breadcrumbs>
             <flux:breadcrumbs>
@@ -103,10 +103,10 @@ new #[Title('User')] class extends Component {
         </x-slot:actions>
     </x-vault.page-header>
 
-    <div class="flex flex-wrap items-start gap-6">
-        <section class="min-w-0 flex-[1_1_320px] rounded-panel border border-border bg-surface shadow-panel" data-test="admin-details">
-            <div class="border-b border-border p-4"><flux:heading size="lg" level="2">{{ __('Details') }}</flux:heading></div>
-            <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 p-5 text-small">
+    <x-vault.band class="grid p-0! lg:grid-cols-2">
+        <section class="min-w-0" data-test="admin-details">
+            <div class="border-b border-border px-6 py-4 sm:px-10"><flux:heading size="lg" level="2">{{ __('Details') }}</flux:heading></div>
+            <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-3 px-6 py-5 text-small sm:px-10">
                 <dt class="text-ink-muted">{{ __('Email') }}</dt>
                 <dd>{{ $this->admin->email }}</dd>
                 <dt class="text-ink-muted">{{ __('Sign-in method') }}</dt>
@@ -126,9 +126,10 @@ new #[Title('User')] class extends Component {
             </dl>
         </section>
 
+        <div class="flex min-w-0 flex-col border-border max-lg:border-t lg:border-s">
         @canany(['admins.manage', 'projects.manage'])
-            <section class="min-w-0 flex-[1_1_320px] rounded-panel border border-border bg-surface shadow-panel" data-test="project-access">
-                <div class="border-b border-border p-4">
+            <section class="min-w-0 border-b border-border" data-test="project-access">
+                <div class="border-b border-border px-5 py-4">
                     <flux:heading size="lg" level="2">{{ __('Project access') }}</flux:heading>
                     <flux:text class="mt-1">
                         @if ($this->admin->seesAllProjects())
@@ -141,7 +142,7 @@ new #[Title('User')] class extends Component {
 
                 @unless ($this->admin->seesAllProjects())
                     @forelse ($this->accessProjects as $accessProject)
-                        <div wire:key="access-project-{{ $accessProject->id }}" class="flex items-center gap-3 border-b border-border px-4 py-3">
+                        <div wire:key="access-project-{{ $accessProject->id }}" class="flex items-center gap-3 border-b border-border px-5 py-3">
                             <div class="min-w-0 flex-1">
                                 <div class="truncate font-medium">{{ $accessProject->name }}</div>
                                 <div class="truncate font-mono text-caption text-ink-subtle">{{ $accessProject->slug }}</div>
@@ -149,11 +150,11 @@ new #[Title('User')] class extends Component {
                             <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="revokeAccess('{{ $accessProject->id }}')" :aria-label="__('Remove access to :name', ['name' => $accessProject->name])" />
                         </div>
                     @empty
-                        <flux:text class="p-4" data-test="access-empty">{{ __('No projects yet.') }}</flux:text>
+                        <flux:text class="px-5 py-4" data-test="access-empty">{{ __('No projects yet.') }}</flux:text>
                     @endforelse
 
                     @if ($this->grantableProjects->isNotEmpty())
-                        <form wire:submit="grantAccess" class="flex items-start gap-2 p-4">
+                        <form wire:submit="grantAccess" class="flex items-start gap-2 px-5 py-4">
                             <flux:select wire:model="accessProjectId" :aria-label="__('Project to add')" class="flex-1">
                                 <flux:select.option value="">{{ __('Add a project') }}</flux:select.option>
                                 @foreach ($this->grantableProjects as $grantable)
@@ -167,25 +168,32 @@ new #[Title('User')] class extends Component {
             </section>
         @endcanany
 
-        <section class="min-w-0 flex-[1_1_320px] rounded-panel border border-border bg-surface shadow-panel" data-test="admin-entries">
-            <div class="border-b border-border p-4"><flux:heading size="lg" level="2">{{ __('Recent audit entries') }}</flux:heading></div>
+        <section class="min-w-0" data-test="admin-entries">
+            <div class="border-b border-border px-5 py-4"><flux:heading size="lg" level="2">{{ __('Recent audit entries') }}</flux:heading></div>
             @forelse ($this->entries as $entry)
-                <div wire:key="entry-{{ $entry->id }}" class="flex items-start gap-2.5 border-b border-border px-4 py-2.5 text-small last:border-b-0">
+                <div wire:key="entry-{{ $entry->id }}" class="flex items-start gap-2.5 border-b border-border px-5 py-2.5 text-small last:border-b-0">
                     <span class="mt-1.5 size-2 flex-none rounded-full bg-accent"></span>
                     <span class="min-w-0 flex-1 font-mono text-caption">{{ $entry->event }}</span>
                     <span class="text-ink-subtle" title="{{ $entry->created_at }}">{{ $entry->created_at?->diffForHumans() }}</span>
                 </div>
             @empty
-                <flux:text class="p-4">{{ __('This admin has not made any change yet.') }}</flux:text>
+                <flux:text class="px-5 py-4">{{ __('This admin has not made any change yet.') }}</flux:text>
             @endforelse
         </section>
-    </div>
+        </div>
+    </x-vault.band>
 
     @if ($this->isOwner())
-        <section class="space-y-3 rounded-panel border border-danger/30 bg-surface p-5" data-test="admin-danger-zone">
-            <flux:heading size="lg" level="2">{{ __('Personal data') }}</flux:heading>
-            <flux:text>{{ __('Export everything the vault holds about this user as JSON. Pseudonymising is done from the list of users, for deactivated users only.') }}</flux:text>
-            <flux:button :href="route('personal-data.export', $this->admin)" icon="arrow-down-tray">{{ __('Export personal data') }}</flux:button>
-        </section>
+        <x-vault.band class="p-0!" data-test="admin-danger-zone">
+            <div class="px-6 py-8 sm:px-10">
+                <div class="flex max-w-4xl flex-col gap-4 border border-danger/30 bg-danger-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+                    <div class="flex max-w-md flex-col gap-1">
+                        <h2 class="text-[15px] font-bold text-danger">{{ __('Personal data') }}</h2>
+                        <p class="text-[13px] leading-relaxed text-ink-muted">{{ __('Export everything the vault holds about this user as JSON. Pseudonymising is done from the list of users, for deactivated users only.') }}</p>
+                    </div>
+                    <flux:button :href="route('personal-data.export', $this->admin)" icon="arrow-down-tray" class="shrink-0">{{ __('Export personal data') }}</flux:button>
+                </div>
+            </div>
+        </x-vault.band>
     @endif
 </section>

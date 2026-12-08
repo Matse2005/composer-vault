@@ -3,14 +3,15 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-surface-sunken text-ink">
-        <flux:sidebar sticky collapsible="mobile" class="print:hidden border-e border-border bg-surface-sunken">
-            <flux:sidebar.header>
+    <body class="min-h-screen bg-surface text-ink antialiased">
+        <div class="min-h-screen w-full bg-surface">
+        <flux:sidebar sticky collapsible="mobile" class="print:hidden border-e border-border bg-surface">
+            <flux:sidebar.header class="min-h-14 border-b border-border px-5">
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            <livewire:global-search />
+            <div class="border-b border-border"><livewire:global-search /></div>
 
             <flux:sidebar.nav>
                 <flux:sidebar.group class="grid">
@@ -26,6 +27,14 @@
                     @endforeach
                     <flux:sidebar.item icon="bars-3" :href="route('projects.index')" :current="request()->routeIs('projects.index', 'projects.create')" wire:navigate>
                         {{ __('All projects') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
+                @endcan
+
+                @can('tokens.local')
+                <flux:sidebar.group :heading="__('Developer')" class="grid">
+                    <flux:sidebar.item icon="key" :href="route('tokens.local')" :current="request()->routeIs('tokens.local')" wire:navigate data-test="local-tokens-link">
+                        {{ __('Local tokens') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
                 @endcan
@@ -55,7 +64,7 @@
                     </flux:sidebar.item>
                     @endcan
                     @if ($settingsRoute = app(App\Vault\Navigation\SettingsSections::class)->firstRoute(auth()->user()))
-                    <flux:sidebar.item icon="cog-6-tooth" :href="route($settingsRoute)" :current="request()->routeIs('settings.*') && ! request()->routeIs('profile.edit', 'security.edit', 'appearance.edit')" wire:navigate data-test="settings-link">
+                    <flux:sidebar.item icon="cog-6-tooth" :href="route($settingsRoute)" :current="request()->routeIs('settings.*') && ! request()->routeIs('profile.edit', 'security.edit')" wire:navigate data-test="settings-link">
                         {{ __('Settings') }}
                     </flux:sidebar.item>
                     @endif
@@ -92,14 +101,16 @@
             <flux:spacer />
 
             <flux:sidebar.nav>
+                <flux:sidebar.group class="grid">
                 <flux:sidebar.item icon="folder-git-2" href="https://github.com/Matse2005/composer-vault" target="_blank">
                     {{ __('Repository') }}
                 </flux:sidebar.item>
+                </flux:sidebar.group>
             </flux:sidebar.nav>
 
-            <flux:text class="px-3 text-xs" data-test="app-version">{{ __('Composer Vault :version', ['version' => config('vault.version')]) }}</flux:text>
+            <div class="flex min-h-11 items-center px-5 text-xs font-semibold uppercase tracking-wider text-ink-subtle" data-test="app-version">{{ __('Composer Vault :version', ['version' => config('vault.version')]) }}</div>
 
-            <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
+            <div class="hidden border-t border-border lg:block"><x-desktop-user-menu :name="auth()->user()->name" /></div>
         </flux:sidebar>
 
         <!-- Mobile User Menu -->
@@ -158,6 +169,7 @@
         </flux:header>
 
         {{ $slot }}
+        </div>
 
         @persist('toast')
             <flux:toast.group>

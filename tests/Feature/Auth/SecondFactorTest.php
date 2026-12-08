@@ -44,19 +44,19 @@ it('has a second factor with a confirmed authenticator or with a passkey', funct
         ->and($passkeyOnly->hasSecondFactor())->toBeTrue();
 });
 
-it('redirects a user without a second factor from the dashboard to the security page', function () {
+it('redirects a user without a second factor from the dashboard to the setup page', function () {
     $this->actingAs(User::factory()->create());
 
     $this->get(route('dashboard'))
-        ->assertRedirect(route('security.edit'))
+        ->assertRedirect(route('second-factor.setup'))
         ->assertSessionHas('second_factor_required', SECOND_FACTOR_MESSAGE);
 });
 
 it('redirects a user without a second factor from every protected page', function (string $routeName) {
     $this->actingAs(User::factory()->create());
 
-    $this->get(route($routeName))->assertRedirect(route('security.edit'));
-})->with(['dashboard', 'profile.edit', 'appearance.edit']);
+    $this->get(route($routeName))->assertRedirect(route('second-factor.setup'));
+})->with(['dashboard', 'profile.edit']);
 
 it('redirects a Livewire update request from a protected component', function () {
     $user = User::factory()->withTwoFactor()->create();
@@ -82,11 +82,53 @@ it('redirects a Livewire update request from a protected component', function ()
         ->and($response->getContent())->not->toContain('Changed Name');
 });
 
-it('lets a user without a second factor open the security page', function () {
+it('lets a user without a second factor open the setup page', function () {
     $this->actingAs(User::factory()->create());
     withConfirmedPassword();
 
-    $this->get(route('security.edit'))->assertOk()->assertSee(SECOND_FACTOR_MESSAGE);
+    $this->get(route('second-factor.setup'))
+        ->assertOk()
+        ->assertSee('Secure your account')
+        ->assertSee('data-test="setup-passkey"', false)
+        ->assertSee('data-test="setup-two-factor"', false)
+        ->assertSee('data-test="setup-logout"', false)
+        ->assertDontSee('data-test="settings-link"', false);
+});
+
+it('keeps a user without a second factor away from the security settings', function () {
+    $this->actingAs(User::factory()->create());
+    withConfirmedPassword();
+
+    $this->get(route('security.edit'))->assertRedirect(route('second-factor.setup'));
+});
+
+it('opens the setup page without asking for the password and confirms it for the setup routes', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('second-factor.setup'))->assertOk();
+
+    expect(session('auth.password_confirmed_at'))->not->toBeNull();
+
+    $this->post(route('two-factor.enable'))->assertRedirect();
+    expect(session('url.intended'))->toBeNull();
+});
+
+it('sends a user who already has a second factor from the setup page to the dashboard', function () {
+    $this->actingAs(User::factory()->withTwoFactor()->create());
+    withConfirmedPassword();
+
+    Livewire::test('pages::auth.second-factor-setup')->assertRedirect(route('dashboard'));
+});
+
+it('sends the user on after a passkey is registered', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $component = Livewire::test('pages::auth.second-factor-setup')->call('loadPasskeys')->assertNoRedirect();
+
+    addPasskey($user);
+
+    $component->call('loadPasskeys')->assertRedirect(route('dashboard'));
 });
 
 it('lets a user without a second factor confirm a password and log out', function () {
@@ -105,7 +147,7 @@ it('lets a user without a second factor use the two-factor and passkey setup rou
 
     $response = $this->call($method, route($routeName, $parameters));
 
-    expect($response->isRedirect() && str_contains((string) $response->headers->get('Location'), route('security.edit')) && session('second_factor_required') !== null)->toBeFalse();
+    expect($response->isRedirect() && str_contains((string) $response->headers->get('Location'), route('second-factor.setup')) && session('second_factor_required') !== null)->toBeFalse();
 })->with([
     'enable two-factor' => ['POST', 'two-factor.enable', []],
     'qr code' => ['GET', 'two-factor.qr-code', []],
@@ -136,7 +178,7 @@ it('redirects a user again after the authenticator is disabled and no passkey is
 
     $user->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
 
-    $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
+    $this->get(route('dashboard'))->assertRedirect(route('second-factor.setup'));
 });
 
 it('keeps a user with a passkey in after the authenticator is disabled', function () {

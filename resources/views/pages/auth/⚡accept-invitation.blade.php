@@ -67,7 +67,7 @@ new #[Layout('layouts::auth'), Title('Accept invitation')] class extends Compone
         Auth::login($user);
         session()->regenerate();
 
-        $this->redirectRoute('security.edit');
+        $this->redirectRoute('second-factor.setup');
     }
 }; ?>
 

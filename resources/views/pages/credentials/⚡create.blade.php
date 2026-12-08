@@ -52,7 +52,7 @@ new #[Title('New credential')] class extends Component {
 
         session()->flash('flash', __('Credential created.'));
 
-        $this->redirectRoute('credentials.edit', [$this->projectId, $credential], navigate: true);
+        $this->redirectRoute('projects.show', $this->projectId, navigate: true);
     }
 }; ?>
 
@@ -72,7 +72,7 @@ new #[Title('New credential')] class extends Component {
 
             <fieldset class="space-y-2" data-test="credential-types">
                 <legend class="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-subtle">{{ __('Type') }}</legend>
-                <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                <div class="grid grid-cols-2 gap-2.5">
                     @foreach (CredentialType::cases() as $case)
                         <label wire:key="type-{{ $case->value }}" class="group relative flex cursor-pointer flex-col gap-2.5 rounded-card border border-border bg-surface p-3 shadow-inset transition duration-150 hover:border-border-strong has-[:checked]:border-accent has-[:checked]:bg-accent-soft/60 has-[:checked]:shadow-[0_0_0_3px_rgb(21_94_117/0.12)]">
                             <input type="radio" wire:model="type" x-model="type" value="{{ $case->value }}" class="peer sr-only" />
@@ -132,24 +132,27 @@ new #[Title('New credential')] class extends Component {
         </form>
     </flux:modal>
 @else
-    <section class="w-full max-w-2xl space-y-6">
-        <div class="space-y-1">
-            <flux:text><flux:link :href="route('projects.show', $this->project())" wire:navigate>{{ $this->project()->name }}</flux:link></flux:text>
-            <flux:heading size="xl" level="1">{{ __('New credential') }}</flux:heading>
-        </div>
+    <section class="w-full">
+        <x-vault.page-header :title="__('New credential')">
+            <x-slot:breadcrumbs>
+                <flux:link :href="route('projects.show', $this->project())" wire:navigate class="text-small">{{ $this->project()->name }}</flux:link>
+            </x-slot:breadcrumbs>
+        </x-vault.page-header>
 
-        <form wire:submit="save" class="space-y-6">
-            <x-credential-fields
-                :types="CredentialType::cases()"
-                :requires-username="$this->requiresUsername"
-                :secret-help="__('The secret is stored encrypted and can never be shown again.')"
-            />
+        <x-vault.band class="p-0!">
+            <form wire:submit="save" class="max-w-2xl space-y-6 px-6 py-8 sm:px-10">
+                <x-credential-fields
+                    :types="CredentialType::cases()"
+                    :requires-username="$this->requiresUsername"
+                    :secret-help="__('The secret is stored encrypted and can never be shown again.')"
+                />
 
-            <div class="flex gap-2">
-                <flux:button type="submit" variant="primary">{{ __('Create credential') }}</flux:button>
-                <flux:button variant="ghost" :href="route('projects.show', $this->project())" wire:navigate>{{ __('Cancel') }}</flux:button>
-            </div>
-        </form>
+                <div class="flex gap-2">
+                    <flux:button type="submit" variant="primary">{{ __('Create credential') }}</flux:button>
+                    <flux:button variant="ghost" :href="route('projects.show', $this->project())" wire:navigate>{{ __('Cancel') }}</flux:button>
+                </div>
+            </form>
+        </x-vault.band>
     </section>
 @endif
 </div>

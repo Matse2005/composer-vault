@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccessTokenKind;
 use Database\Factories\AccessTokenFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -17,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $project_id
  * @property-read Project $project
  * @property string $name
+ * @property AccessTokenKind $kind
  * @property string $token_prefix
  * @property string $token_hash
  * @property array<int, string>|null $allowed_ips
@@ -43,6 +45,7 @@ class AccessToken extends Model
     protected function casts(): array
     {
         return [
+            'kind' => AccessTokenKind::class,
             'allowed_ips' => 'array',
             'recent_ips' => 'array',
             'expires_at' => 'datetime',
@@ -65,6 +68,14 @@ class AccessToken extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Determine whether the token is a personal token of a developer, made for their own machine.
+     */
+    public function isLocal(): bool
+    {
+        return $this->kind === AccessTokenKind::Local;
     }
 
     /**

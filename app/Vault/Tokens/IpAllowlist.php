@@ -72,4 +72,14 @@ class IpAllowlist
 
         return IpUtils::checkIp($ip, $entries);
     }
+
+    /**
+     * Determine whether an IP address is on the list. Unlike allows(), an empty list matches nothing.
+     *
+     * @param  array<int, string>  $entries
+     */
+    public static function contains(array $entries, string $ip): bool
+    {
+        return $entries !== [] && IpUtils::checkIp($ip, $entries);
+    }
 }

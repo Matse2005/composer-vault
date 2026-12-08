@@ -39,7 +39,7 @@ class AccessLogger
                 return;
             }
 
-            if ($token instanceof AccessToken && $token->allowed_ips === null) {
+            if ($token instanceof AccessToken && $token->allowed_ips === null && ! $token->isLocal()) {
                 $this->noticeNewAddress($token, $log->ip, $alerts);
             }
         } catch (Throwable $exception) {

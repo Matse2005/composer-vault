@@ -49,25 +49,23 @@ new #[Title('API')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout>
-    <div>
-        <flux:heading size="lg" level="2">{{ __('API') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('Limits for the endpoint that servers and pipelines use to fetch credentials.') }}</flux:text>
-    </div>
-
-    <form wire:submit="save" class="space-y-6">
-        <div>
-            <flux:input wire:model="rateLimit" type="number" min="1" :label="__('Requests per minute and token')" :description="__('A token that makes more requests gets a 429 until the minute is over.')" :disabled="$this->isLocked('api.rate_limit_per_minute')" />
+<x-vault.settings-layout :heading="__('API')" :subheading="__('Limits for the endpoint that servers and pipelines use to fetch credentials.')">
+    <form wire:submit="save" class="flex flex-col border-b border-border py-4">
+        <x-vault.settings-row :label="__('Requests per minute and token')" for="api-rate-limit" :description="__('A token that makes more requests gets a 429 until the minute is over.')">
+            <flux:input id="api-rate-limit" wire:model="rateLimit" type="number" min="1" :disabled="$this->isLocked('api.rate_limit_per_minute')" />
             <x-setting-source setting="api.rate_limit_per_minute" />
             <flux:error name="rateLimit" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model="failedAttempts" type="number" min="1" :label="__('Failed attempts per minute and address')" :description="__('An address with more failed attempts (401 or 403) is blocked for the rest of the minute.')" :disabled="$this->isLocked('api.failed_attempts_per_minute')" />
+        <x-vault.settings-row :label="__('Failed attempts per minute and address')" for="api-failed-attempts" :description="__('An address with more failed attempts (401 or 403) is blocked for the rest of the minute.')">
+            <flux:input id="api-failed-attempts" wire:model="failedAttempts" type="number" min="1" :disabled="$this->isLocked('api.failed_attempts_per_minute')" />
             <x-setting-source setting="api.failed_attempts_per_minute" />
             <flux:error name="failedAttempts" />
-        </div>
+        </x-vault.settings-row>
 
-        <x-vault.save-bar />
+        <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            <span wire:dirty class="text-small text-ink-muted">{{ __('Unsaved changes') }}</span>
+        </x-vault.settings-actions>
     </form>
 </x-vault.settings-layout>

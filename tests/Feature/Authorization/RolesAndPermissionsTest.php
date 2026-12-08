@@ -29,7 +29,7 @@ it('seeds the three system roles with the permissions of the phase 8 matrix', fu
 it('lists every permission once with a description', function () {
     $all = Ability::all();
 
-    expect($all)->toHaveCount(22)->and(array_unique($all))->toHaveCount(22)->and(array_merge(...array_values(Ability::groups())))->each->not->toBe('');
+    expect($all)->toHaveCount(23)->and(array_unique($all))->toHaveCount(23)->and(array_merge(...array_values(Ability::groups())))->each->not->toBe('');
 });
 
 it('lets a permission through the gate only for a role that holds it, and denies a deactivated admin', function (string $permission) {

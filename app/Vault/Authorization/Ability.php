@@ -22,6 +22,8 @@ final class Ability
 
     public const string TokensManage = 'tokens.manage';
 
+    public const string TokensLocal = 'tokens.local';
+
     public const string LogsView = 'logs.view';
 
     public const string LogsExport = 'logs.export';
@@ -76,6 +78,7 @@ final class Ability
             'Tokens' => [
                 self::TokensView => 'See the server tokens of a project.',
                 self::TokensManage => 'Issue, change, regenerate, revoke and delete server tokens.',
+                self::TokensLocal => 'Make and revoke your own local tokens for the projects you can open.',
             ],
             'Logs' => [
                 self::LogsView => 'Read the access log, the audit log and the security status.',
@@ -127,7 +130,7 @@ final class Ability
             AdminRole::Owner => self::all(),
             AdminRole::Admin => [
                 self::ProjectsView, self::ProjectsManage, self::CredentialsView, self::CredentialsManage, self::TokensView, self::TokensManage,
-                self::LogsView, self::ComplianceView, self::HealthRun,
+                self::TokensLocal, self::LogsView, self::ComplianceView, self::HealthRun,
             ],
             AdminRole::Auditor => [
                 self::ProjectsView, self::CredentialsView, self::TokensView, self::LogsView, self::LogsExport, self::ComplianceView, self::HealthRun,

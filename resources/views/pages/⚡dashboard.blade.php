@@ -140,93 +140,100 @@ new #[Title('Dashboard')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
-    <header class="space-y-1">
-        <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.02em]">{{ __('Dashboard') }}</h1>
-        <p class="text-ink-muted">{{ __('What happened in the last 24 hours across all projects.') }}</p>
-    </header>
+<section class="w-full">
+    <x-vault.page-header :title="__('Dashboard')" :description="__('What happened in the last 24 hours across all projects.')" />
 
     @if ($this->healthProblemCount)
-        <flux:callout variant="warning" icon="exclamation-triangle" data-test="health-callout">
-            <flux:callout.heading>{{ trans_choice(':count check needs attention|:count checks need attention', $this->healthProblemCount) }}</flux:callout.heading>
-            <flux:callout.text>
+        <x-vault.band class="p-0!" data-test="health-callout">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 sm:px-10">
+                <flux:icon.exclamation-triangle class="size-5 text-warning" />
+                <span class="font-semibold">{{ trans_choice(':count check needs attention|:count checks need attention', $this->healthProblemCount) }}</span>
                 <flux:link :href="route('security-status')" wire:navigate>{{ __('Open Security status') }}</flux:link>
-            </flux:callout.text>
-        </flux:callout>
+            </div>
+        </x-vault.band>
     @endif
 
-    <div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));" data-test="stat-tiles">
-        <x-vault.stat-tile icon="folder" :href="route('projects.index')" :label="__('Projects')" :value="$this->projectCount" value-test="project-count">
-            <span data-test="credential-count">{{ $this->credentialCount }}</span> {{ __('credentials in total') }}
-        </x-vault.stat-tile>
-        <x-vault.stat-tile icon="key" :href="route('projects.index')" :label="__('Active tokens')" :value="$this->activeTokenCount" value-test="active-token-count">
-            <span data-test="expiring-token-count">{{ $this->expiringTokenCount }}</span> {{ __('expire within 7 days') }}
-        </x-vault.stat-tile>
-        <x-vault.stat-tile icon="arrow-down-tray" :series="$this->hourlyRequests['ok']" :href="route('logs.access')" :label="__('Successful fetches (24 hours)')" :value="$this->successfulRequestCount" value-test="successful-request-count" />
-        <x-vault.stat-tile icon="shield-exclamation" :series="$this->hourlyRequests['refused']" :href="route('logs.access')" :label="__('Refused requests (24 hours)')" :value="$this->failedRequestCount" value-test="failed-request-count" :danger="$this->failedRequestCount > 0" />
-    </div>
+    <x-vault.band class="p-0!">
+        <div class="grid gap-px bg-border" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));" data-test="stat-tiles">
+            <x-vault.stat-tile icon="folder" :href="route('projects.index')" :label="__('Projects')" :value="$this->projectCount" value-test="project-count">
+                <span data-test="credential-count">{{ $this->credentialCount }}</span> {{ __('credentials in total') }}
+            </x-vault.stat-tile>
+            <x-vault.stat-tile icon="key" :href="route('projects.index')" :label="__('Active tokens')" :value="$this->activeTokenCount" value-test="active-token-count">
+                <span data-test="expiring-token-count">{{ $this->expiringTokenCount }}</span> {{ __('expire within 7 days') }}
+            </x-vault.stat-tile>
+            <x-vault.stat-tile icon="arrow-down-tray" :series="$this->hourlyRequests['ok']" :href="route('logs.access')" :label="__('Successful fetches (24 hours)')" :value="$this->successfulRequestCount" value-test="successful-request-count" />
+            <x-vault.stat-tile icon="shield-exclamation" :series="$this->hourlyRequests['refused']" :href="route('logs.access')" :label="__('Refused requests (24 hours)')" :value="$this->failedRequestCount" value-test="failed-request-count" :danger="$this->failedRequestCount > 0" />
+        </div>
+    </x-vault.band>
 
-    <div class="flex items-center gap-2.5 rounded-card border border-border bg-surface px-4 py-2.5 text-small text-ink-muted shadow-panel">
-        <flux:icon.shield-check class="size-4 text-accent" />
-        <flux:link :href="route('security-status')" wire:navigate data-test="health-summary" class="text-small">{{ $this->healthSummary }}</flux:link>
-    </div>
+    <x-vault.band class="p-0!">
+        <div class="flex items-center gap-3 px-6 py-4 text-small text-ink-muted sm:px-10">
+            <flux:icon.shield-check class="size-4 text-accent" />
+            <flux:link :href="route('security-status')" wire:navigate data-test="health-summary" class="text-small">{{ $this->healthSummary }}</flux:link>
+        </div>
+    </x-vault.band>
 
     @can('incidents.manage')
         @if ($this->openIncidents->isNotEmpty())
-            <x-vault.panel :title="__('Open incidents')" flush data-test="open-incidents">
-                @foreach ($this->openIncidents as $incident)
-                    <div wire:key="incident-{{ $incident->id }}" class="flex items-center justify-between gap-3 border-b border-border px-5 py-3 last:border-b-0">
-                        <flux:link :href="route('incidents')" wire:navigate>{{ $incident->title }}</flux:link>
-                        <span class="text-small text-ink-subtle" title="{{ $incident->detected_at }}">{{ __('Detected :time', ['time' => $incident->detected_at->diffForHumans()]) }}</span>
-                    </div>
-                @endforeach
-            </x-vault.panel>
+            <x-vault.band class="p-0!">
+                <x-vault.project-panel :title="__('Open incidents')" class="border-b-0" data-test="open-incidents">
+                    @foreach ($this->openIncidents as $incident)
+                        <div wire:key="incident-{{ $incident->id }}" class="flex items-center justify-between gap-3 border-b border-border px-6 py-3 last:border-b-0 sm:px-10">
+                            <flux:link :href="route('incidents')" wire:navigate>{{ $incident->title }}</flux:link>
+                            <span class="text-small text-ink-subtle" title="{{ $incident->detected_at }}">{{ __('Detected :time', ['time' => $incident->detected_at->diffForHumans()]) }}</span>
+                        </div>
+                    @endforeach
+                </x-vault.project-panel>
+            </x-vault.band>
         @endif
     @endcan
 
     @can('compliance.manage')
         @if ($this->accessReviewDue)
-            <flux:callout variant="warning" icon="clipboard-document-check" data-test="access-review-due">
-                <flux:callout.heading>{{ __('Access review due') }}</flux:callout.heading>
-                <flux:callout.text>
+            <x-vault.band class="p-0!" data-test="access-review-due">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 sm:px-10">
+                    <flux:icon.clipboard-document-check class="size-5 text-warning" />
+                    <span class="font-semibold">{{ __('Access review due') }}</span>
                     <flux:link :href="route('compliance.access-review')" wire:navigate>{{ __('Open the access review') }}</flux:link>
-                </flux:callout.text>
-            </flux:callout>
+                </div>
+            </x-vault.band>
         @endif
     @endcan
 
-    <x-vault.panel :title="__('Recent failed API requests')" flush data-test="recent-failures">
-        <x-slot:actions>
-            <flux:link :href="route('logs.access')" wire:navigate class="text-small">{{ __('Open access log') }}</flux:link>
-        </x-slot:actions>
+    <x-vault.band class="p-0!">
+        <x-vault.project-panel :title="__('Recent failed API requests')" class="border-b-0" data-test="recent-failures">
+            <x-slot:actions>
+                <flux:link :href="route('logs.access')" wire:navigate class="text-small">{{ __('Open access log') }}</flux:link>
+            </x-slot:actions>
 
-        @if ($this->recentFailures->isEmpty())
-            <flux:text class="p-5">{{ __('No failed API requests.') }}</flux:text>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] text-start [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
-                    <thead>
-                        <tr>
-                            <th class="text-start">{{ __('Result') }}</th>
-                            <th class="text-start">{{ __('Project') }}</th>
-                            <th class="text-start">{{ __('Token') }}</th>
-                            <th class="text-start">{{ __('IP') }}</th>
-                            <th class="text-start">{{ __('Time') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        @foreach ($this->recentFailures as $log)
-                            <tr wire:key="failure-{{ $log->id }}">
-                                <td><span class="inline-flex rounded-control bg-danger-soft px-2 py-0.5 font-mono text-caption text-danger">{{ $log->result->value }}</span></td>
-                                <td class="font-mono text-small">{{ $log->project?->slug ?? $log->requested_slug ?? '-' }}</td>
-                                <td class="font-mono text-small">{{ $log->accessToken?->token_prefix ?? '-' }}</td>
-                                <td class="font-mono text-small">{{ $log->ip }}</td>
-                                <td class="text-ink-subtle" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
+            @if ($this->recentFailures->isEmpty())
+                <flux:text class="px-6 py-5 sm:px-10">{{ __('No failed API requests.') }}</flux:text>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[640px] text-start [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
+                        <thead>
+                            <tr>
+                                <th class="text-start">{{ __('Result') }}</th>
+                                <th class="text-start">{{ __('Project') }}</th>
+                                <th class="text-start">{{ __('Token') }}</th>
+                                <th class="text-start">{{ __('IP') }}</th>
+                                <th class="text-start">{{ __('Time') }}</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </x-vault.panel>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                            @foreach ($this->recentFailures as $log)
+                                <tr wire:key="failure-{{ $log->id }}">
+                                    <td><span class="inline-flex rounded-sm bg-danger-soft px-2 py-0.5 font-mono text-caption text-danger">{{ $log->result->value }}</span></td>
+                                    <td class="font-mono text-small">{{ $log->project?->slug ?? $log->requested_slug ?? '-' }}</td>
+                                    <td class="font-mono text-small">{{ $log->accessToken?->token_prefix ?? '-' }}</td>
+                                    <td class="font-mono text-small">{{ $log->ip }}</td>
+                                    <td class="text-ink-subtle" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </x-vault.project-panel>
+    </x-vault.band>
 </section>

@@ -57,7 +57,7 @@ new #[Title('Incident')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
+<section class="w-full">
     <x-vault.page-header :title="$this->incident->title" :description="__('Detected :time', ['time' => $this->incident->detected_at->format('Y-m-d H:i')])">
         <x-slot:breadcrumbs>
             <flux:breadcrumbs>
@@ -73,8 +73,8 @@ new #[Title('Incident')] class extends Component {
         </x-slot:actions>
     </x-vault.page-header>
 
-    <div class="flex flex-wrap items-start gap-6">
-        <form wire:submit="save" class="min-w-0 flex-[2_1_480px] space-y-5 rounded-panel border border-border bg-surface p-5 shadow-panel">
+    <x-vault.band class="grid p-0! lg:grid-cols-[minmax(0,1fr)_340px]">
+        <form wire:submit="save" class="min-w-0 space-y-5 px-6 py-6 sm:px-10">
             <flux:heading size="lg" level="2">{{ __('Edit incident') }}</flux:heading>
             <flux:input wire:model="title" :label="__('Title')" required />
             <flux:input wire:model="detectedAt" type="datetime-local" :label="__('Detected at')" required />
@@ -85,8 +85,8 @@ new #[Title('Incident')] class extends Component {
             </div>
         </form>
 
-        <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
-            <section class="space-y-3 rounded-panel border border-border bg-surface p-5 shadow-panel" data-test="reference-times">
+        <div class="flex min-w-0 flex-col border-border max-lg:border-t lg:border-s">
+            <section class="space-y-3 border-b border-border px-5 py-5" data-test="reference-times">
                 <flux:heading size="lg" level="2">{{ __('Reference times') }}</flux:heading>
                 <ul class="space-y-1 text-small">
                     @foreach ($this->incident->referenceTimes() as $label => $time)
@@ -101,7 +101,7 @@ new #[Title('Incident')] class extends Component {
                 </flux:text>
             </section>
 
-            <section class="space-y-3 rounded-panel border border-border bg-surface p-5 shadow-panel">
+            <section class="space-y-3 px-5 py-5">
                 <flux:heading size="lg" level="2">{{ __('Timeline export') }}</flux:heading>
                 <div class="flex flex-wrap gap-2">
                     <flux:button size="sm" :href="route('incidents.timeline', [$this->incident, 'json'])" icon="arrow-down-tray">{{ __('Timeline as JSON') }}</flux:button>
@@ -109,7 +109,7 @@ new #[Title('Incident')] class extends Component {
                 </div>
             </section>
         </div>
-    </div>
+    </x-vault.band>
 
     <flux:modal name="close-incident" class="w-full md:w-[30rem]">
         <div class="space-y-6">

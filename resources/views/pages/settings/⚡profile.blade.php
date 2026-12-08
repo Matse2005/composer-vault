@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -16,6 +17,10 @@ new #[Title('Profile settings')] class extends Component {
     use ProfileValidationRules;
 
     public string $name = '';
+    /**
+     * The email address belongs to the company account and cannot be changed here.
+     */
+    #[Locked]
     public string $email = '';
 
     /**
@@ -34,19 +39,9 @@ new #[Title('Profile settings')] class extends Component {
     {
         $user = Auth::user();
 
-        if (config('fortify.lowercase_usernames')) {
-            $this->email = Str::lower($this->email);
-        }
+        $validated = $this->validate(['name' => $this->nameRules()]);
 
-        $validated = $this->validate($this->profileRules($user->id));
-
-        $user->fill($validated);
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+        $user->update($validated);
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
     }
@@ -79,53 +74,45 @@ new #[Title('Profile settings')] class extends Component {
     /* @end-chisel-email-verification */
 }; ?>
 
-<section class="w-full">
-    @include('partials.settings-heading')
+<x-vault.settings-layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
+    <form wire:submit="updateProfileInformation" class="flex flex-col border-b border-border py-4">
+        <x-vault.settings-row :label="__('Name')" for="profile-name">
+            <flux:input id="profile-name" wire:model="name" type="text" required autofocus autocomplete="name" />
+        </x-vault.settings-row>
 
-    <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
+        <x-vault.settings-row :label="__('Email')" for="profile-email">
+            <flux:input id="profile-email" :value="$email" type="email" readonly disabled />
+            <flux:text class="text-xs">{{ __('Your email address is managed by your company and cannot be changed here.') }}</flux:text>
 
-    <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
-        <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+            {{-- @chisel-email-verification --}}
+            @if ($this->hasUnverifiedEmail)
+                <div>
+                    <flux:text>
+                        {{ __('Your email address is unverified.') }}
 
-            <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
+                        <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
+                            {{ __('Click here to re-send the verification email.') }}
+                        </flux:link>
+                    </flux:text>
 
-                {{-- @chisel-email-verification --}}
-                @if ($this->hasUnverifiedEmail)
-                    <div>
-                        <flux:text class="mt-4">
-                            {{ __('Your email address is unverified.') }}
-
-                            <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
-                                {{ __('Click here to re-send the verification email.') }}
-                            </flux:link>
+                    @if (session('status') === 'verification-link-sent')
+                        <flux:text class="mt-2 font-medium !text-success">
+                            {{ __('A new verification link has been sent to your email address.') }}
                         </flux:text>
-
-                        @if (session('status') === 'verification-link-sent')
-                            <flux:text class="mt-2 font-medium !text-success">
-                                {{ __('A new verification link has been sent to your email address.') }}
-                            </flux:text>
-                        @endif
-                    </div>
-                @endif
-                {{-- @end-chisel-email-verification --}}
-            </div>
-
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full" data-test="update-profile-button">
-                        {{ __('Save') }}
-                    </flux:button>
+                    @endif
                 </div>
+            @endif
+            {{-- @end-chisel-email-verification --}}
+        </x-vault.settings-row>
 
-            </div>
-        </form>
+        <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit" data-test="update-profile-button">{{ __('Save') }}</flux:button>
+        </x-vault.settings-actions>
+    </form>
 
-        <div class="mt-8 space-y-2">
-            <flux:heading size="lg" level="2">{{ __('Your personal data') }}</flux:heading>
-            <flux:text>{{ __('Download what this vault holds about you: your profile, second factor names, sessions and the audit entries you caused.') }}</flux:text>
+    <x-vault.settings-group class="border-b-0">
+        <x-vault.settings-row :label="__('Your personal data')" :description="__('Download what this vault holds about you: your profile, second factor names, sessions and the audit entries you caused.')">
             <flux:button :href="route('personal-data.export', auth()->user())" icon="arrow-down-tray" data-test="export-personal-data">{{ __('Download my data') }}</flux:button>
-        </div>
-    </x-pages::settings.layout>
-</section>
+        </x-vault.settings-row>
+    </x-vault.settings-group>
+</x-vault.settings-layout>

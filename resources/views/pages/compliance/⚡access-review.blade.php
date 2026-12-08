@@ -61,16 +61,13 @@ new #[Title('Access review')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-6xl space-y-10">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('Access review') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('Check who and what has access, then complete the review. Complete reviews are kept with a snapshot of the counts.') }}</flux:text>
-    </div>
+<section class="w-full">
+    <x-vault.page-header :title="__('Access review')" :description="__('Check who and what has access, then complete the review. Complete reviews are kept with a snapshot of the counts.')" />
 
-    <div class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Users') }}</flux:heading>
-        <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
-            <table class="w-full text-start text-sm [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+    <section class="-mx-6 border-b border-border sm:-mx-10">
+        <flux:heading size="lg" level="2" class="border-b border-border px-6 py-4 sm:px-10">{{ __('Users') }}</flux:heading>
+        <div class="overflow-x-auto">
+            <table class="w-full text-start text-sm [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
                 <thead class="bg-surface-sunken text-ink-muted">
                     <tr>
                         <th class="px-4 py-2 text-start font-medium">{{ __('Name') }}</th>
@@ -99,12 +96,12 @@ new #[Title('Access review')] class extends Component {
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <div class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Tokens that need a look') }}</flux:heading>
+    <section class="-mx-6 border-b border-border sm:-mx-10">
+        <flux:heading size="lg" level="2" class="border-b border-border px-6 py-4 sm:px-10">{{ __('Tokens that need a look') }}</flux:heading>
         @forelse ($this->tokens as $row)
-            <div wire:key="token-{{ $row['token']->id }}" class="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border px-4 py-2">
+            <div wire:key="token-{{ $row['token']->id }}" class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-3 last:border-b-0 sm:px-10">
                 <span class="font-medium">{{ $row['token']->name }} <span class="font-mono text-xs">cv_{{ $row['token']->token_prefix }}...</span></span>
                 <span class="flex flex-wrap gap-1">
                     @foreach ($row['reasons'] as $reason)
@@ -113,32 +110,32 @@ new #[Title('Access review')] class extends Component {
                 </span>
             </div>
         @empty
-            <flux:text>{{ __('No token needs a look.') }}</flux:text>
+            <flux:text class="px-6 py-4 sm:px-10">{{ __('No token needs a look.') }}</flux:text>
         @endforelse
-    </div>
+    </section>
 
-    <div class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Credentials due for rotation') }}</flux:heading>
+    <section class="-mx-6 border-b border-border sm:-mx-10">
+        <flux:heading size="lg" level="2" class="border-b border-border px-6 py-4 sm:px-10">{{ __('Credentials due for rotation') }}</flux:heading>
         @forelse ($this->credentials as $credential)
-            <div wire:key="credential-{{ $credential->id }}" class="flex items-center justify-between rounded-card border border-border px-4 py-2">
+            <div wire:key="credential-{{ $credential->id }}" class="flex items-center justify-between border-b border-border px-6 py-3 last:border-b-0 sm:px-10">
                 <span class="font-medium">{{ $credential->name }} <span class="text-xs">({{ $credential->host }})</span></span>
                 <span class="text-sm">{{ __('Secret last changed :time', ['time' => $credential->secret_changed_at->diffForHumans()]) }}</span>
             </div>
         @empty
-            <flux:text>{{ __('Nothing is due, or no rotation period is set on the Policies page.') }}</flux:text>
+            <flux:text class="px-6 py-4 sm:px-10">{{ __('Nothing is due, or no rotation period is set on the Policies page.') }}</flux:text>
         @endforelse
-    </div>
+    </section>
 
     @can('compliance.manage')
-        <form wire:submit="complete" class="space-y-4 rounded-panel border border-border bg-surface shadow-panel p-5">
+        <form wire:submit="complete" class="-mx-6 space-y-4 border-b border-border px-6 py-6 sm:-mx-10 sm:px-10 [&>*]:max-w-3xl">
             <flux:heading size="lg" level="2">{{ __('Complete the review') }}</flux:heading>
             <flux:textarea wire:model="notes" rows="4" :label="__('Notes')" :description="__('Notes are not written to the audit log. Keep names out of them when you can.')" />
             <flux:button type="submit" variant="primary">{{ __('Complete review') }}</flux:button>
         </form>
     @endcan
 
-    <div class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Previous reviews') }}</flux:heading>
+    <section class="-mx-6 border-b border-border sm:-mx-10">
+        <flux:heading size="lg" level="2" class="border-b border-border px-6 py-4 sm:px-10">{{ __('Previous reviews') }}</flux:heading>
         @forelse ($this->reviews as $review)
             <div wire:key="review-{{ $review->id }}" class="rounded-card border border-border px-4 py-2 text-sm">
                 <span class="font-medium" title="{{ $review->completed_at }}">{{ $review->completed_at->format('Y-m-d') }}</span>
@@ -146,7 +143,7 @@ new #[Title('Access review')] class extends Component {
                 {{ collect($review->snapshot)->map(fn ($count, $key) => str_replace('_', ' ', $key).' '.$count)->implode(', ') }}
             </div>
         @empty
-            <flux:text>{{ __('No review has been completed yet.') }}</flux:text>
+            <flux:text class="px-6 py-4 sm:px-10">{{ __('No review has been completed yet.') }}</flux:text>
         @endforelse
-    </div>
+    </section>
 </section>

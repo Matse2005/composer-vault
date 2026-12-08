@@ -104,7 +104,7 @@ new #[Title('Roles')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
+<section class="w-full">
     <x-vault.page-header :title="__('Roles')" :description="__('A role is a set of permissions. Owner always has every permission and cannot be changed. You can only give permissions you have yourself, and you cannot change your own role.')">
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" wire:click="select(null)">{{ __('New role') }}</flux:button>
@@ -136,7 +136,7 @@ new #[Title('Roles')] class extends Component {
         @endforeach
     </x-vault.table>
 
-    <form wire:submit="save" class="max-w-3xl space-y-6 rounded-panel border border-border bg-surface p-5 shadow-panel" data-test="role-form">
+    <form wire:submit="save" class="-mx-6 space-y-6 border-b border-border px-6 py-8 sm:-mx-10 sm:px-10 [&>*]:max-w-3xl" data-test="role-form">
         <flux:heading size="lg" level="2">{{ $this->selected ? __('Edit :name', ['name' => $this->selected->name]) : __('New role') }}</flux:heading>
 
         @if ($this->selected?->isOwner())

@@ -1,6 +1,6 @@
 @props(['credential', 'project', 'canManage' => false, 'rotationDays' => null])
 
-<div {{ $attributes->class('flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-sunken') }}>
+<div {{ $attributes->class('flex flex-wrap items-center gap-3 border-b border-border px-5 py-3 transition last:border-b-0 hover:bg-surface-sunken') }}>
     <x-vault.credential-type-icon :type="$credential->type" tile />
     <div class="min-w-0 flex-1">
         @if ($canManage)

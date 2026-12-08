@@ -46,17 +46,22 @@ new #[Title('Organisation')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout>
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Organisation') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('These details appear on the compliance pages. The contact addresses are not written to the audit log.') }}</flux:text>
-    </div>
+<x-vault.settings-layout :heading="__('Organisation')" :subheading="__('These details appear on the compliance pages. The contact addresses are not written to the audit log.')">
+    <form wire:submit="save" class="flex flex-col border-b border-border py-4">
+        <x-vault.settings-row :label="__('Organisation name')" for="organisation-name">
+            <flux:input id="organisation-name" wire:model="name" type="text" autocomplete="organization" />
+        </x-vault.settings-row>
 
-    <form wire:submit="save" class="space-y-6">
-        <flux:input wire:model="name" :label="__('Organisation name')" type="text" autocomplete="organization" />
-        <flux:input wire:model="securityContact" :label="__('Security contact')" type="email" :description="__('Where people report a security problem.')" />
-        <flux:input wire:model="privacyContact" :label="__('Privacy contact')" type="email" :description="__('Where people direct questions about personal data.')" />
+        <x-vault.settings-row :label="__('Security contact')" for="organisation-security-contact" :description="__('Where people report a security problem.')">
+            <flux:input id="organisation-security-contact" wire:model="securityContact" type="email" />
+        </x-vault.settings-row>
 
-        <x-vault.save-bar />
+        <x-vault.settings-row :label="__('Privacy contact')" for="organisation-privacy-contact" :description="__('Where people direct questions about personal data.')">
+            <flux:input id="organisation-privacy-contact" wire:model="privacyContact" type="email" />
+        </x-vault.settings-row>
+
+        <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        </x-vault.settings-actions>
     </form>
 </x-vault.settings-layout>

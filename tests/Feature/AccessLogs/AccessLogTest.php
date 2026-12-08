@@ -17,6 +17,9 @@ it('has the access results as snake case values', function () {
         'unknown_project',
         'project_denied',
         'rate_limited',
+        'local_disabled',
+        'production_denied',
+        'owner_denied',
     ]);
 });
 

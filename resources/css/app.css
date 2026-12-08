@@ -38,7 +38,7 @@
     --vault-surface-sunken: #fafafa;
     --vault-surface-raised: #ffffff;
     --vault-surface-hover: #f5f5f5;
-    --vault-border: #e5e5e5;
+    --vault-border: #d9d9d9;
     --vault-border-strong: #d4d4d4;
     --vault-ink: #171717;
     --vault-ink-muted: #525252;
@@ -83,9 +83,15 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    --radius-control: 4px;
-    --radius-card: 8px;
-    --radius-panel: 12px;
+    --radius-control: 0;
+    --radius-card: 0;
+    --radius-panel: 0;
+
+    --radius-md: 0.125rem;
+    --radius-lg: 0.25rem;
+    --radius-xl: 0.25rem;
+    --radius-2xl: 0;
+    --radius-3xl: 0;
 
     --text-display: 28px;
     --text-display--line-height: 34px;
@@ -100,8 +106,8 @@
     --text-caption: 12px;
     --text-caption--line-height: 16px;
 
-    --shadow-panel: 0 0 0 1px rgb(23 23 23 / 0.03), 0 1px 2px rgb(23 23 23 / 0.05), 0 10px 28px -14px rgb(23 23 23 / 0.12);
-    --shadow-lift: 0 0 0 1px rgb(21 94 117 / 0.12), 0 2px 4px rgb(23 23 23 / 0.05), 0 16px 36px -16px rgb(21 94 117 / 0.28);
+    --shadow-panel: none;
+    --shadow-lift: none;
     --shadow-overlay: 0 0 0 1px rgb(23 23 23 / 0.05), 0 4px 8px rgb(23 23 23 / 0.06), 0 32px 64px -16px rgb(23 23 23 / 0.28);
     --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(10 52 66 / 0.35);
     --shadow-inset: inset 0 1px 2px rgb(23 23 23 / 0.05);

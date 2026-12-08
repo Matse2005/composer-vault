@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -18,27 +19,7 @@ class ProfileUpdateTest extends TestCase
         $this->get(route('profile.edit'))->assertOk();
     }
 
-    public function test_profile_information_can_be_updated(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $response = Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
-            ->call('updateProfileInformation');
-
-        $response->assertHasNoErrors();
-
-        $user->refresh();
-
-        $this->assertEquals('Test User', $user->name);
-        $this->assertEquals('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
-    }
-
-    public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in(): void
+    public function test_the_name_can_be_updated(): void
     {
         $user = User::factory()->create();
 
@@ -46,13 +27,49 @@ class ProfileUpdateTest extends TestCase
 
         Livewire::test('pages::settings.profile')
             ->set('name', 'Test User')
-            ->set('email', 'Test@Example.com')
             ->call('updateProfileInformation')
             ->assertHasNoErrors();
 
-        $this->assertEquals('test@example.com', $user->refresh()->email);
+        $this->assertEquals('Test User', $user->refresh()->name);
+    }
 
-        $this->post(route('logout'));
+    public function test_the_email_address_cannot_be_changed_from_the_profile(): void
+    {
+        $user = User::factory()->create();
+        $originalEmail = $user->email;
+
+        $this->actingAs($user);
+
+        $component = Livewire::test('pages::settings.profile');
+
+        try {
+            $component->set('email', 'someone-else@example.com');
+            $this->fail('The email address must be locked.');
+        } catch (CannotUpdateLockedPropertyException) {
+            // expected
+        }
+
+        $component->call('updateProfileInformation');
+
+        $user->refresh();
+
+        $this->assertEquals($originalEmail, $user->email);
+        $this->assertNotNull($user->email_verified_at);
+    }
+
+    public function test_the_email_field_is_shown_but_disabled(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+
+        Livewire::test('pages::settings.profile')
+            ->assertSeeHtml('id="profile-email"')
+            ->assertSee($user->email)
+            ->assertSee('managed by your company');
+    }
+
+    public function test_a_user_can_log_in_with_a_differently_cased_email(): void
+    {
+        $user = User::factory()->create(['email' => 'test@example.com']);
 
         $this->post(route('login.store'), [
             'email' => 'Test@Example.com',
@@ -60,34 +77,5 @@ class ProfileUpdateTest extends TestCase
         ]);
 
         $this->assertAuthenticatedAs($user);
-    }
-
-    public function test_email_must_be_unique_regardless_of_case(): void
-    {
-        User::factory()->create(['email' => 'taken@example.com']);
-
-        $this->actingAs(User::factory()->create());
-
-        Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', 'Taken@Example.com')
-            ->call('updateProfileInformation')
-            ->assertHasErrors(['email']);
-    }
-
-    public function test_email_verification_status_is_unchanged_when_email_address_is_unchanged(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $response = Livewire::test('pages::settings.profile')
-            ->set('name', 'Test User')
-            ->set('email', $user->email)
-            ->call('updateProfileInformation');
-
-        $response->assertHasNoErrors();
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
     }
 }

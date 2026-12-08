@@ -42,6 +42,23 @@ new #[Title('Token')] class extends Component {
     }
 
     /**
+     * The three Composer commands that connect a machine to this token's project: install the plugin once per
+     * machine, store the token in the project folder, and nothing else. The token is asked for by the plugin.
+     *
+     * @return array{plugin: string, login: string}
+     */
+    #[Computed]
+    public function pluginCommands(): array
+    {
+        $package = (string) config('vault.plugin_package');
+
+        return [
+            'plugin' => "composer global config allow-plugins.{$package} true\ncomposer global require {$package}",
+            'login' => 'composer vault:login --project '.$this->token->project->slug.' --url '.rtrim(url('/'), '/'),
+        ];
+    }
+
+    /**
      * @return Collection<int, AccessLog>
      */
     #[Computed]
@@ -148,126 +165,147 @@ new #[Title('Token')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
-    <div class="space-y-3">
-        <flux:breadcrumbs>
-            <flux:breadcrumbs.item :href="route('projects.index')" wire:navigate>{{ __('Projects') }}</flux:breadcrumbs.item>
-            <flux:breadcrumbs.item :href="route('projects.show', $this->token->project)" wire:navigate>{{ $this->token->project->slug }}</flux:breadcrumbs.item>
-            <flux:breadcrumbs.item>{{ __('Server tokens') }}</flux:breadcrumbs.item>
-        </flux:breadcrumbs>
+<section class="w-full">
+    <x-vault.page-header :title="$this->token->name" :description="__('Server token for :project.', ['project' => $this->token->project->name]).' '.__('Prefix').' cv_'.$this->token->token_prefix.'...'">
+        <x-slot:breadcrumbs>
+            <flux:breadcrumbs>
+                <flux:breadcrumbs.item :href="route('projects.index')" wire:navigate>{{ __('Projects') }}</flux:breadcrumbs.item>
+                <flux:breadcrumbs.item :href="route('projects.show', $this->token->project)" wire:navigate>{{ $this->token->project->slug }}</flux:breadcrumbs.item>
+                <flux:breadcrumbs.item>{{ __('Server tokens') }}</flux:breadcrumbs.item>
+            </flux:breadcrumbs>
+        </x-slot:breadcrumbs>
 
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-3">
-                    <h1 class="font-mono text-title font-semibold">{{ $this->token->name }}</h1>
-                    <x-vault.status-badge :status="$this->token->isRevoked() ? 'revoked' : ($this->token->isExpired() ? 'expired' : 'active')" />
-                </div>
-                <flux:text>
-                    {{ __('Server token for :project.', ['project' => $this->token->project->name]) }}
-                    {{ __('Prefix') }} <span class="font-mono text-xs">cv_{{ $this->token->token_prefix }}...</span>
-                </flux:text>
-                <flux:error name="token" />
-            </div>
+        <x-slot:actions>
+            <x-vault.status-badge :status="$this->token->isRevoked() ? 'revoked' : ($this->token->isExpired() ? 'expired' : 'active')" />
 
-            <div class="flex flex-wrap gap-2">
-                @unless ($this->token->isRevoked())
-                    <flux:modal.trigger name="regenerate-token">
-                        <flux:button>{{ __('Regenerate') }}</flux:button>
-                    </flux:modal.trigger>
+            @unless ($this->token->isRevoked())
+                <flux:modal.trigger name="regenerate-token">
+                    <flux:button>{{ __('Regenerate') }}</flux:button>
+                </flux:modal.trigger>
 
-                    <flux:modal.trigger name="revoke-token">
-                        <flux:button class="border-danger text-danger">{{ __('Revoke') }}</flux:button>
-                    </flux:modal.trigger>
-                @endunless
+                <flux:modal.trigger name="revoke-token">
+                    <flux:button class="border-danger text-danger">{{ __('Revoke') }}</flux:button>
+                </flux:modal.trigger>
+            @endunless
 
-                @if ($this->token->isRevoked() || $this->token->isExpired())
-                    <flux:dropdown align="end">
-                        <flux:button icon="ellipsis-horizontal" :aria-label="__('More actions')" />
-                        <flux:menu>
-                            <flux:modal.trigger name="delete-token">
-                                <flux:menu.item icon="trash" variant="danger">{{ __('Delete') }}</flux:menu.item>
-                            </flux:modal.trigger>
-                        </flux:menu>
-                    </flux:dropdown>
-                @endif
-            </div>
-        </div>
-    </div>
+            @if ($this->token->isRevoked() || $this->token->isExpired())
+                <flux:dropdown align="end">
+                    <flux:button icon="ellipsis-horizontal" :aria-label="__('More actions')" />
+                    <flux:menu>
+                        <flux:modal.trigger name="delete-token">
+                            <flux:menu.item icon="trash" variant="danger">{{ __('Delete') }}</flux:menu.item>
+                        </flux:modal.trigger>
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
+        </x-slot:actions>
+    </x-vault.page-header>
 
-    <div class="flex flex-wrap items-start gap-6">
-        <form wire:submit="save" class="min-w-0 flex-[2_1_480px] rounded-panel border border-border bg-surface shadow-panel" data-test="token-settings">
-            <div class="border-b border-border px-4 py-3.5">
+    <flux:error name="token" class="px-6 pt-3 sm:px-10" />
+
+    <x-vault.band class="grid p-0! lg:grid-cols-[minmax(0,1fr)_340px]">
+        <form wire:submit="save" class="flex min-w-0 flex-col" data-test="token-settings">
+            <div class="border-b border-border px-6 py-4 sm:px-10">
                 <h2 class="text-heading font-semibold">{{ __('Settings') }}</h2>
             </div>
 
-            <div class="space-y-5 p-5">
+            <div class="space-y-5 px-6 py-6 sm:px-10">
                 <x-token-fields />
             </div>
 
-            <div class="flex justify-end rounded-b-panel border-t border-border bg-surface-sunken px-5 py-3">
+            <div class="flex justify-end border-t border-border px-6 py-3 sm:px-10">
                 <flux:button type="submit" variant="primary">{{ __('Save changes') }}</flux:button>
             </div>
         </form>
 
-        <x-vault.project-panel :title="__('Details')" class="min-w-0 flex-[1_1_300px]" data-test="token-details">
+        <div class="flex min-w-0 flex-col border-border max-lg:border-t lg:border-s" data-test="token-details">
+            <div class="border-b border-border px-5 py-4">
+                <h2 class="text-heading font-semibold">{{ __('Details') }}</h2>
+            </div>
+
             <dl class="divide-y divide-border text-small">
-                <div class="flex items-baseline justify-between gap-4 px-4 py-3">
+                <div class="flex items-baseline justify-between gap-4 px-5 py-3">
                     <dt class="text-ink-subtle">{{ __('Created') }}</dt>
-                    <dd title="{{ $this->token->created_at }}">
+                    <dd class="text-end" title="{{ $this->token->created_at }}">
                         {{ $this->token->created_at?->diffForHumans() }}@if ($this->token->creator), {{ __('by :name', ['name' => $this->token->creator->name]) }}@endif
                     </dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-4 px-4 py-3">
+                <div class="flex items-baseline justify-between gap-4 px-5 py-3">
                     <dt class="text-ink-subtle">{{ __('Last used') }}</dt>
                     <dd>{{ $this->token->last_used_at ? $this->token->last_used_at->diffForHumans() : __('Never used') }}</dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-4 px-4 py-3">
+                <div class="flex items-baseline justify-between gap-4 px-5 py-3">
                     <dt class="text-ink-subtle">{{ __('Last IP') }}</dt>
                     <dd class="font-mono">{{ $this->token->last_used_ip ?? '-' }}</dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-4 px-4 py-3">
+                <div class="flex items-baseline justify-between gap-4 px-5 py-3">
                     <dt class="text-ink-subtle">{{ __('Requests in 24 hours') }}</dt>
-                    <dd>{{ __(':ok successful, :refused refused', ['ok' => $this->requestCounts['ok'], 'refused' => $this->requestCounts['refused']]) }}</dd>
+                    <dd class="text-end">{{ __(':ok successful, :refused refused', ['ok' => $this->requestCounts['ok'], 'refused' => $this->requestCounts['refused']]) }}</dd>
                 </div>
             </dl>
-        </x-vault.project-panel>
-    </div>
+        </div>
+    </x-vault.band>
 
-    <section class="rounded-panel border border-border bg-surface shadow-panel" data-test="token-requests">
-        <div class="flex items-center justify-between gap-3 border-b border-border p-4">
-            <flux:heading size="lg" level="2">{{ __('Recent requests') }}</flux:heading>
+    @unless ($this->token->isRevoked())
+        <x-vault.band class="p-0!" data-test="token-install">
+            <div class="border-b border-border px-6 py-4 sm:px-10">
+                <h2 class="text-heading font-semibold">{{ __('Connect Composer') }}</h2>
+                <p class="text-small text-ink-subtle">{{ __('The Composer plugin loads the credentials of :project from the vault on every Composer command. No auth.json and no extra lines in the deploy script.', ['project' => $this->token->project->name]) }}</p>
+            </div>
+
+            <div class="space-y-5 px-6 py-6 sm:px-10">
+                <div class="space-y-2" data-test="install-plugin">
+                    <flux:text class="text-small">{{ __('1. Once per machine, install the plugin. It lives outside the releases, so every release uses it.') }}</flux:text>
+                    <x-vault.copy-field :value="$this->pluginCommands['plugin']" multiline data-test="plugin-command" />
+                </div>
+
+                <div class="space-y-2" data-test="install-login">
+                    <flux:text class="text-small">{{ __('2. In the project folder, the folder that holds releases and current, store the token. The plugin asks for it on the terminal, so it stays out of the shell history. It is kept in a .composer-vault folder that is added to the .gitignore.') }}</flux:text>
+                    <x-vault.copy-field :value="$this->pluginCommands['login']" data-test="login-command" />
+                </div>
+
+                <div class="space-y-2">
+                    <flux:text class="text-small">{{ __('3. Run composer install as usual. The plugin finds the token in the folder or any parent folder of the release, and stops the command when the vault refuses it.') }}</flux:text>
+                </div>
+            </div>
+        </x-vault.band>
+    @endunless
+
+    <x-vault.band class="p-0!" data-test="token-requests">
+        <div class="flex items-center justify-between gap-3 border-b border-border px-6 py-4 sm:px-10">
+            <h2 class="text-heading font-semibold">{{ __('Recent requests') }}</h2>
             @can('logs.view')
                 <flux:link :href="route('logs.access', ['token' => $this->token->id])" wire:navigate class="text-small">{{ __('Open in access log') }}</flux:link>
             @endcan
         </div>
 
         @if ($this->recentLogs->isEmpty())
-            <flux:text class="p-4">{{ __('This token has not been used yet.') }}</flux:text>
+            <flux:text class="px-6 py-5 sm:px-10">{{ __('This token has not been used yet.') }}</flux:text>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full text-start text-sm [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+                <table class="w-full text-start text-sm [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
                     <thead class="bg-surface-sunken text-ink-muted">
                         <tr>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Time') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Result') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('Project') }}</th>
-                            <th class="px-4 py-2 text-start font-medium">{{ __('IP') }}</th>
+                            <th class="text-start font-medium">{{ __('Time') }}</th>
+                            <th class="text-start font-medium">{{ __('Result') }}</th>
+                            <th class="text-start font-medium">{{ __('Project') }}</th>
+                            <th class="text-start font-medium">{{ __('IP') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-border">
                         @foreach ($this->recentLogs as $log)
                             <tr wire:key="log-{{ $log->id }}">
-                                <td class="px-4 py-2" title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
-                                <td class="px-4 py-2 font-mono text-xs">{{ $log->result->value }}</td>
-                                <td class="px-4 py-2 font-mono text-xs">{{ $log->project?->slug ?? $log->requested_slug ?? '-' }}</td>
-                                <td class="px-4 py-2 font-mono text-xs">{{ $log->ip }}</td>
+                                <td title="{{ $log->created_at }}">{{ $log->created_at->diffForHumans() }}</td>
+                                <td class="font-mono text-xs">{{ $log->result->value }}</td>
+                                <td class="font-mono text-xs">{{ $log->project?->slug ?? $log->requested_slug ?? '-' }}</td>
+                                <td class="font-mono text-xs">{{ $log->ip }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
         @endif
-    </section>
+    </x-vault.band>
 
     <flux:modal name="regenerate-token" class="w-full md:w-[28rem]">
         <div class="space-y-6">

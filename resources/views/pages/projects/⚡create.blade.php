@@ -73,17 +73,19 @@ new #[Title('New project')] class extends Component {
         </form>
     </flux:modal>
 @else
-    <section class="w-full max-w-2xl space-y-6">
-        <flux:heading size="xl" level="1">{{ __('New project') }}</flux:heading>
+    <section class="w-full">
+        <x-vault.page-header :title="__('New project')" />
 
-        <form wire:submit="save" class="space-y-6">
-            @include('partials.project-create-fields')
+        <x-vault.band class="p-0!">
+            <form wire:submit="save" class="max-w-2xl space-y-6 px-6 py-8 sm:px-10">
+                @include('partials.project-create-fields')
 
-            <div class="flex gap-2">
-                <flux:button type="submit" variant="primary">{{ __('Create project') }}</flux:button>
-                <flux:button variant="ghost" :href="route('projects.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
-            </div>
-        </form>
+                <div class="flex gap-2">
+                    <flux:button type="submit" variant="primary">{{ __('Create project') }}</flux:button>
+                    <flux:button variant="ghost" :href="route('projects.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
+                </div>
+            </form>
+        </x-vault.band>
     </section>
 @endif
 </div>

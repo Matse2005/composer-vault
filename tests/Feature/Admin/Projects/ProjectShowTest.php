@@ -133,8 +133,10 @@ it('shows the last successful fetch and the recent activity of the project', fun
         ->assertDontSee('198.51.100.9');
 });
 
-it('shows the composer snippet with the slug of the project', function () {
-    showProject($this->project)->assertSee('/api/v1/projects/webshop/composer-auth', false);
+it('shows the plugin commands with the slug of the project', function () {
+    showProject($this->project)
+        ->assertSee('composer vault:login --project webshop', false)
+        ->assertDontSee('COMPOSER_AUTH');
 });
 
 it('refuses to delete with a wrong confirmation', function () {

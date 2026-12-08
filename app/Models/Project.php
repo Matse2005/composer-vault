@@ -18,14 +18,29 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $slug
  * @property string|null $notes
+ * @property bool $local_access_enabled
+ * @property array<int, string>|null $production_addresses
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'slug', 'notes'])]
+#[Fillable(['name', 'slug', 'notes', 'local_access_enabled', 'production_addresses'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
     use HasFactory, HasUlids;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'local_access_enabled' => 'boolean',
+            'production_addresses' => 'array',
+        ];
+    }
 
     /**
      * @return HasMany<Credential, $this>

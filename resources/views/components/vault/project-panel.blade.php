@@ -1,7 +1,7 @@
 @props(['title', 'description' => null])
 
-<section {{ $attributes->class('overflow-hidden rounded-panel border border-border bg-surface shadow-panel') }}>
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5">
+<section {{ $attributes->class('border-b border-border last:border-b-0') }}>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div class="min-w-0">
             <h2 class="text-heading font-semibold">{{ $title }}</h2>
             @if ($description)
@@ -17,6 +17,6 @@
     {{ $slot }}
 
     @isset($footer)
-        <div class="border-t border-border px-4 py-3 text-small text-ink-subtle">{{ $footer }}</div>
+        <div class="border-t border-border px-5 py-3 text-small text-ink-subtle">{{ $footer }}</div>
     @endisset
 </section>

@@ -4,6 +4,11 @@ All notable changes to Composer Vault are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- A "Connect Composer" panel on the token page with the commands to install the Composer plugin (a separate package, `matsevh/composer-vault-plugin`, configurable with `VAULT_PLUGIN_PACKAGE`) and to store the token of the project with `composer vault:login`. The plugin loads the credentials from the vault on every Composer command, so releases need no `auth.json` and the deploy script needs no extra lines. The "Use in composer.json" modal on the project page shows the same commands and no longer the `COMPOSER_AUTH` line.
+- Local tokens for developers. A developer with the new `tokens.local` permission makes their own token on the Local tokens page, for a project they may open and that has local access switched on. A local token only returns the credentials marked "Available on developer machines", works for at most `VAULT_LOCAL_TOKEN_MAX_DAYS` days (default 30), and is refused from the production addresses of the project, with its own result in the access log. Local access needs at least one production address. It also stops when the owner is deactivated or loses the project or the permission. The Admin role gets the permission, other roles can be given it on the Roles page.
+
 ## [1.0.0]
 
 First release.

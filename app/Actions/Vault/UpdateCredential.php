@@ -16,7 +16,7 @@ use SensitiveParameter;
 class UpdateCredential
 {
     /** The attributes of a credential that an update can change, besides the secret. */
-    private const AUDITED_ATTRIBUTES = ['name', 'type', 'host', 'username', 'notes'];
+    private const AUDITED_ATTRIBUTES = ['name', 'type', 'host', 'username', 'notes', 'available_locally'];
 
     public function __construct(
         private HostConflictGuard $hostConflictGuard,

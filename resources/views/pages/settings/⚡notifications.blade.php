@@ -195,28 +195,25 @@ new #[Title('Notifications')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout>
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Notifications') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('Where failing health checks and security alerts are sent. Messages hold rule names, times, addresses and IDs, never a secret. Slack messages never hold a name or email address.') }}</flux:text>
-    </div>
-
+<x-vault.settings-layout :heading="__('Notifications')" :subheading="__('Where failing health checks and security alerts are sent. Messages hold rule names, times, addresses and IDs, never a secret. Slack messages never hold a name or email address.')">
     @if ($testResult)
-        <flux:callout icon="information-circle" data-test="test-result"><flux:callout.text>{{ $testResult }}</flux:callout.text></flux:callout>
+        <div class="px-6 pt-4 sm:px-10">
+            <flux:callout icon="information-circle" data-test="test-result"><flux:callout.text>{{ $testResult }}</flux:callout.text></flux:callout>
+        </div>
     @endif
 
-    <form wire:submit="save" class="space-y-8">
-        <div class="space-y-6">
-            <flux:heading size="lg" level="2">{{ __('Recipients') }}</flux:heading>
+    <form wire:submit="save" class="flex flex-col">
+        <x-vault.settings-group>
+            <h3 class="px-6 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle sm:px-10">{{ __('Recipients') }}</h3>
 
-            <div>
-                <flux:input wire:model="mail" type="email" :label="__('Mail address')" :disabled="$this->isLocked('notifications.mail')" />
+            <x-vault.settings-row :label="__('Mail address')" for="notify-mail">
+                <flux:input id="notify-mail" wire:model="mail" type="email" :disabled="$this->isLocked('notifications.mail')" />
                 <x-setting-source setting="notifications.mail" />
                 <flux:error name="mail" />
-            </div>
+            </x-vault.settings-row>
 
-            <div class="space-y-2">
-                <flux:input wire:model="slackWebhook" type="password" autocomplete="off" :label="__('Slack incoming webhook')" :disabled="$this->secretState('notifications.slack_webhook') === 'environment'" :placeholder="$this->secretState('notifications.slack_webhook') === 'set' ? __('Set. Type a new value to replace it.') : ''" />
+            <x-vault.settings-row :label="__('Slack incoming webhook')" for="notify-slack">
+                <flux:input id="notify-slack" wire:model="slackWebhook" type="password" autocomplete="off" :disabled="$this->secretState('notifications.slack_webhook') === 'environment'" :placeholder="$this->secretState('notifications.slack_webhook') === 'set' ? __('Set. Type a new value to replace it.') : ''" />
                 <flux:text class="text-xs" data-test="webhook-state">
                     @if ($this->secretState('notifications.slack_webhook') === 'environment')
                         {{ __('Set by the environment.') }}
@@ -229,26 +226,28 @@ new #[Title('Notifications')] class extends Component {
                 @if ($this->secretState('notifications.slack_webhook') === 'set')
                     <flux:button size="sm" wire:click="clearWebhook" wire:confirm="{{ __('Remove the Slack webhook?') }}">{{ __('Remove webhook') }}</flux:button>
                 @endif
-            </div>
-        </div>
+            </x-vault.settings-row>
+        </x-vault.settings-group>
 
-        <div class="space-y-6">
-            <flux:heading size="lg" level="2">{{ __('Mail transport') }}</flux:heading>
+        <x-vault.settings-group>
+            <h3 class="px-6 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle sm:px-10">{{ __('Mail transport') }}</h3>
 
             @unless ($this->smtpIsActive())
-                <flux:callout variant="secondary" icon="information-circle"><flux:callout.text>{{ __('The mail transport is not SMTP (MAIL_MAILER), so these fields do nothing. The transport itself is set in the environment, because other transports can run commands or write files.') }}</flux:callout.text></flux:callout>
+                <div class="px-6 py-3 sm:px-10">
+                    <flux:callout variant="secondary" icon="information-circle"><flux:callout.text>{{ __('The mail transport is not SMTP (MAIL_MAILER), so these fields do nothing. The transport itself is set in the environment, because other transports can run commands or write files.') }}</flux:callout.text></flux:callout>
+                </div>
             @endunless
 
             @foreach ([['smtpHost', 'mail.host', 'SMTP host', 'text'], ['smtpPort', 'mail.port', 'SMTP port', 'number'], ['smtpUsername', 'mail.username', 'SMTP username', 'text'], ['fromAddress', 'mail.from_address', 'From address', 'email'], ['fromName', 'mail.from_name', 'From name', 'text']] as [$property, $key, $label, $type])
-                <div wire:key="field-{{ $property }}">
-                    <flux:input wire:model="{{ $property }}" :type="$type" :label="__($label)" :disabled="$this->isLocked($key) || ! $this->smtpIsActive()" />
+                <x-vault.settings-row wire:key="field-{{ $property }}" :label="__($label)" :for="'notify-'.$property">
+                    <flux:input :id="'notify-'.$property" wire:model="{{ $property }}" :type="$type" :disabled="$this->isLocked($key) || ! $this->smtpIsActive()" />
                     <x-setting-source :setting="$key" />
                     <flux:error name="{{ $property }}" />
-                </div>
+                </x-vault.settings-row>
             @endforeach
 
-            <div>
-                <flux:select wire:model="smtpEncryption" :label="__('Encryption')" :disabled="$this->isLocked('mail.encryption') || ! $this->smtpIsActive()">
+            <x-vault.settings-row :label="__('Encryption')" for="notify-encryption">
+                <flux:select id="notify-encryption" wire:model="smtpEncryption" :disabled="$this->isLocked('mail.encryption') || ! $this->smtpIsActive()">
                     <flux:select.option value="">{{ __('Default') }}</flux:select.option>
                     <flux:select.option value="tls">{{ __('STARTTLS') }}</flux:select.option>
                     <flux:select.option value="ssl">{{ __('SSL/TLS') }}</flux:select.option>
@@ -256,10 +255,10 @@ new #[Title('Notifications')] class extends Component {
                 </flux:select>
                 <x-setting-source setting="mail.encryption" />
                 <flux:error name="smtpEncryption" />
-            </div>
+            </x-vault.settings-row>
 
-            <div class="space-y-2">
-                <flux:input wire:model="smtpPassword" type="password" autocomplete="off" :label="__('SMTP password')" :disabled="$this->secretState('mail.password') === 'environment' || ! $this->smtpIsActive()" :placeholder="$this->secretState('mail.password') === 'set' ? __('Set. Type a new value to replace it.') : ''" />
+            <x-vault.settings-row :label="__('SMTP password')" for="notify-smtp-password">
+                <flux:input id="notify-smtp-password" wire:model="smtpPassword" type="password" autocomplete="off" :disabled="$this->secretState('mail.password') === 'environment' || ! $this->smtpIsActive()" :placeholder="$this->secretState('mail.password') === 'set' ? __('Set. Type a new value to replace it.') : ''" />
                 <flux:text class="text-xs" data-test="smtp-password-state">
                     @if ($this->secretState('mail.password') === 'environment')
                         {{ __('Set by the environment.') }}
@@ -269,41 +268,53 @@ new #[Title('Notifications')] class extends Component {
                         {{ __('No password is set.') }}
                     @endif
                 </flux:text>
-            </div>
+            </x-vault.settings-row>
+        </x-vault.settings-group>
+
+        <x-vault.settings-group>
+            <h3 class="px-6 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle sm:px-10">{{ __('Alert rules') }}</h3>
+
+            <x-vault.settings-row :label="__('Active rules')" :description="$this->hasChannel() ? __('Each active rule fires at most once an hour for the same subject.') : __('No channel is set, so no alert is sent.')">
+                <ul class="w-full divide-y divide-border border border-border bg-surface">
+                    @foreach ($this->alertRules() as $rule)
+                        <li class="flex items-start justify-between gap-4 px-4 py-3" wire:key="rule-{{ $rule->value }}">
+                            <div>
+                                <div class="font-medium">{{ __($rule->label()) }}</div>
+                                <div class="text-sm text-ink-muted">{{ __($rule->trigger()) }}</div>
+                            </div>
+                            <flux:switch wire:model="rules.{{ $rule->value }}" :aria-label="__($rule->label())" />
+                        </li>
+                    @endforeach
+                </ul>
+            </x-vault.settings-row>
+
+            <x-vault.settings-row :label="__('Failed API attempts that trigger an alert')" for="notify-failed-attempts">
+                <flux:input id="notify-failed-attempts" wire:model="failedAttemptsThreshold" type="number" min="3" />
+                <x-setting-source setting="alerts.failed_attempts_threshold" />
+                <flux:error name="failedAttemptsThreshold" />
+            </x-vault.settings-row>
+
+            <x-vault.settings-row :label="__('Rejected single sign-on attempts that trigger an alert')" for="notify-sso-rejections">
+                <flux:input id="notify-sso-rejections" wire:model="ssoRejectionsThreshold" type="number" min="3" />
+                <x-setting-source setting="alerts.sso_rejections_threshold" />
+                <flux:error name="ssoRejectionsThreshold" />
+            </x-vault.settings-row>
+        </x-vault.settings-group>
+
+        <div class="border-b border-border pb-1">
+            <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            <span wire:dirty class="text-small text-ink-muted">{{ __('Unsaved changes') }}</span>
+        </x-vault.settings-actions>
         </div>
-
-        <div class="space-y-4">
-            <flux:heading size="lg" level="2">{{ __('Alert rules') }}</flux:heading>
-            <flux:text>
-                {{ $this->hasChannel() ? __('Each active rule fires at most once an hour for the same subject.') : __('No channel is set, so no alert is sent.') }}
-            </flux:text>
-
-            <ul class="divide-y divide-border rounded-panel border border-border bg-surface shadow-panel">
-                @foreach ($this->alertRules() as $rule)
-                    <li class="flex items-start justify-between gap-4 px-4 py-3" wire:key="rule-{{ $rule->value }}">
-                        <div>
-                            <div class="font-medium">{{ __($rule->label()) }}</div>
-                            <div class="text-sm text-ink-muted">{{ __($rule->trigger()) }}</div>
-                        </div>
-                        <flux:switch wire:model="rules.{{ $rule->value }}" :aria-label="__($rule->label())" />
-                    </li>
-                @endforeach
-            </ul>
-
-            <flux:input wire:model="failedAttemptsThreshold" type="number" min="3" :label="__('Failed API attempts that trigger an alert')" />
-            <x-setting-source setting="alerts.failed_attempts_threshold" />
-            <flux:error name="failedAttemptsThreshold" />
-
-            <flux:input wire:model="ssoRejectionsThreshold" type="number" min="3" :label="__('Rejected single sign-on attempts that trigger an alert')" />
-            <x-setting-source setting="alerts.sso_rejections_threshold" />
-            <flux:error name="ssoRejectionsThreshold" />
-        </div>
-
-        <x-vault.save-bar />
     </form>
 
-    <div class="flex flex-wrap gap-2">
-        <flux:button wire:click="sendTestMail" icon="envelope">{{ __('Send test mail') }}</flux:button>
-        <flux:button wire:click="sendTestSlack" icon="chat-bubble-left">{{ __('Send test message') }}</flux:button>
-    </div>
+    <x-vault.settings-group class="border-b-0">
+        <x-vault.settings-row :label="__('Send a test')">
+            <div class="flex flex-wrap gap-2">
+                <flux:button wire:click="sendTestMail" icon="envelope">{{ __('Send test mail') }}</flux:button>
+                <flux:button wire:click="sendTestSlack" icon="chat-bubble-left">{{ __('Send test message') }}</flux:button>
+            </div>
+        </x-vault.settings-row>
+    </x-vault.settings-group>
 </x-vault.settings-layout>

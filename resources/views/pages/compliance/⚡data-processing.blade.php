@@ -55,16 +55,11 @@ new #[Title('Data processing')] class extends Component {
     }
 }; ?>
 
-<section class="w-full max-w-5xl space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('Data processing') }}</flux:heading>
-        <flux:text class="mt-2">
-            {{ __('The personal data this vault processes. Use it as input for your own record of processing activities; it does not replace that record, and it is not legal advice.') }}
-        </flux:text>
-    </div>
+<section class="w-full">
+    <x-vault.page-header :title="__('Data processing')" :description="__('The personal data this vault processes. Use it as input for your own record of processing activities; it does not replace that record, and it is not legal advice.')" />
 
-    <div class="overflow-x-auto rounded-panel border border-border bg-surface shadow-panel">
-        <table class="w-full text-start text-sm [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+    <div class="-mx-6 overflow-x-auto border-b border-border sm:-mx-10">
+        <table class="w-full text-start text-sm [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
             <thead class="bg-surface-sunken text-ink-muted">
                 <tr>
                     <th class="px-4 py-2 text-start font-medium">{{ __('Category') }}</th>

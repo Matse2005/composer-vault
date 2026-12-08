@@ -118,21 +118,23 @@ new #[Title('New token')] class extends Component {
         @endif
     </div>
 @else
-    <section class="w-full max-w-2xl space-y-6">
-        <div class="space-y-1">
-            <flux:text><flux:link :href="route('projects.show', $this->project())" wire:navigate>{{ $this->project()->name }}</flux:link></flux:text>
-            <flux:heading size="xl" level="1">{{ __('New server token') }}</flux:heading>
-            <flux:text>{{ __('The token can fetch the credentials of :project only. A server that deploys two projects needs two tokens.', ['project' => $this->project()->name]) }}</flux:text>
-        </div>
+    <section class="w-full">
+        <x-vault.page-header :title="__('New server token')" :description="__('The token can fetch the credentials of :project only. A server that deploys two projects needs two tokens.', ['project' => $this->project()->name])">
+            <x-slot:breadcrumbs>
+                <flux:link :href="route('projects.show', $this->project())" wire:navigate class="text-small">{{ $this->project()->name }}</flux:link>
+            </x-slot:breadcrumbs>
+        </x-vault.page-header>
 
-        <form wire:submit="save" class="space-y-6">
-            <x-token-fields />
+        <x-vault.band class="p-0!">
+            <form wire:submit="save" class="max-w-2xl space-y-6 px-6 py-8 sm:px-10">
+                <x-token-fields />
 
-            <div class="flex gap-2">
-                <flux:button type="submit" variant="primary">{{ __('Create token') }}</flux:button>
-                <flux:button variant="ghost" :href="route('projects.show', $this->project())" wire:navigate>{{ __('Cancel') }}</flux:button>
-            </div>
-        </form>
+                <div class="flex gap-2">
+                    <flux:button type="submit" variant="primary">{{ __('Create token') }}</flux:button>
+                    <flux:button variant="ghost" :href="route('projects.show', $this->project())" wire:navigate>{{ __('Cancel') }}</flux:button>
+                </div>
+            </form>
+        </x-vault.band>
 
         @if ($plainToken)
             <x-one-time-secret

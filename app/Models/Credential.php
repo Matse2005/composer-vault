@@ -31,10 +31,11 @@ use SensitiveParameter;
  * @property int $key_version
  * @property Carbon $secret_changed_at
  * @property string|null $notes
+ * @property bool $available_locally
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'type', 'host', 'username', 'notes'])]
+#[Fillable(['name', 'type', 'host', 'username', 'notes', 'available_locally'])]
 #[Hidden(['secret_ciphertext', 'data_key_ciphertext', 'key_version'])]
 class Credential extends Model
 {
@@ -51,6 +52,7 @@ class Credential extends Model
         return [
             'type' => CredentialType::class,
             'secret_changed_at' => 'datetime',
+            'available_locally' => 'boolean',
         ];
     }
 

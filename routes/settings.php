@@ -9,13 +9,16 @@ Route::middleware(['auth', 'second-factor'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
-    Route::livewire('settings/appearance', 'pages::settings.appearance')->name('appearance.edit');
-
     Route::livewire('settings/security', 'pages::settings.security')
         ->middleware([
             'password.confirm',
         ])
         ->name('security.edit');
+});
+
+Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
+    Route::livewire('account/secure', 'pages::auth.second-factor-setup')
+        ->name('second-factor.setup');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

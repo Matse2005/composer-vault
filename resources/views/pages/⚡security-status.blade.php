@@ -80,36 +80,40 @@ new #[Title('Security status')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
-    <header class="flex flex-wrap items-end justify-between gap-4">
-        <div class="space-y-1">
-            <h1 class="text-[26px] font-semibold leading-8 tracking-[-0.02em]">{{ __('Security status') }}</h1>
-            <p class="text-ink-muted">
-                {{ __('The results of the health checks. Run them from the console with') }} <span class="font-mono text-caption">vault:doctor</span>.
-            </p>
-        </div>
-
-        <flux:button wire:click="runChecks" icon="arrow-path" wire:loading.attr="disabled" wire:target="runChecks">
-            {{ __('Run all checks now') }}
-        </flux:button>
-    </header>
+<section class="w-full">
+    <x-vault.page-header :title="__('Security status')">
+        <x-slot:actions>
+            <flux:button wire:click="runChecks" icon="arrow-path" wire:loading.attr="disabled" wire:target="runChecks">
+                {{ __('Run all checks now') }}
+            </flux:button>
+        </x-slot:actions>
+    </x-vault.page-header>
 
     @if ($this->report === null)
-        <x-vault.empty-state icon="shield-check" :title="__('No checks have run yet')" :text="__('No checks have run yet. Run them now, or wait for the scheduler.')" />
+        <x-vault.band>
+            <x-vault.empty-state icon="shield-check" :title="__('No checks have run yet')" :text="__('No checks have run yet. Run them now, or wait for the scheduler.')" />
+        </x-vault.band>
     @else
-        <flux:text data-test="finished-at" title="{{ $this->report['finished_at']->format('Y-m-d H:i:s') }}">
-            {{ __('Last run :time', ['time' => $this->report['finished_at']->diffForHumans()]) }}
-        </flux:text>
+        <x-vault.band class="p-0!">
+            <div class="px-6 py-4 sm:px-10">
+                <flux:text data-test="finished-at" title="{{ $this->report['finished_at']->format('Y-m-d H:i:s') }}">
+                    {{ __('Last run :time', ['time' => $this->report['finished_at']->diffForHumans()]) }}.
+                    {{ __('The results of the health checks. Run them from the console with') }} <span class="font-mono text-caption">vault:doctor</span>.
+                </flux:text>
+            </div>
+        </x-vault.band>
 
-        <div class="grid gap-4 sm:grid-cols-3" data-test="check-tiles">
-            <x-vault.stat-tile icon="check-circle" :label="__('Passed')" :value="$this->counts['passed']" value-test="passed-count" />
-            <x-vault.stat-tile icon="exclamation-triangle" :label="__('Warnings')" :value="$this->counts['warnings']" value-test="warning-count" />
-            <x-vault.stat-tile icon="x-circle" :label="__('Failed')" :value="$this->counts['failed']" value-test="failed-count" :danger="$this->counts['failed'] > 0" />
-        </div>
+        <x-vault.band class="p-0!">
+            <div class="grid gap-px bg-border sm:grid-cols-3" data-test="check-tiles">
+                <x-vault.stat-tile icon="check-circle" :label="__('Passed')" :value="$this->counts['passed']" value-test="passed-count" />
+                <x-vault.stat-tile icon="exclamation-triangle" :label="__('Warnings')" :value="$this->counts['warnings']" value-test="warning-count" />
+                <x-vault.stat-tile icon="x-circle" :label="__('Failed')" :value="$this->counts['failed']" value-test="failed-count" :danger="$this->counts['failed'] > 0" />
+            </div>
+        </x-vault.band>
 
-        <section class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel" data-test="checks">
+        <x-vault.band class="p-0!" data-test="checks">
             @foreach ($this->rows as $row)
-                <div wire:key="check-{{ $row['name'] }}" class="flex flex-wrap items-start gap-3 border-b border-border px-4 py-3 last:border-b-0">
+                <div wire:key="check-{{ $row['name'] }}" class="flex flex-wrap items-start gap-3 border-b border-border px-6 py-4 last:border-b-0 sm:px-10">
                     <div class="w-24 flex-none"><flux:badge size="sm" :color="$this->statusColor($row['status'])">{{ $row['status'] }}</flux:badge></div>
                     <div class="min-w-0 flex-1 space-y-0.5">
                         <div class="font-medium">{{ $row['label'] }}</div>
@@ -120,6 +124,6 @@ new #[Title('Security status')] class extends Component {
                     </div>
                 </div>
             @endforeach
-        </section>
+        </x-vault.band>
     @endif
 </section>

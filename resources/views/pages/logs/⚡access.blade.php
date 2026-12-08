@@ -141,10 +141,10 @@ new #[Title('Access log')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
+<section class="w-full">
     <x-vault.page-header :title="__('Access log')" :description="__('Every API request from a server, newest first.')" />
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-7">
+    <div class="-mx-6 grid gap-4 border-b border-border px-6 py-4 sm:-mx-10 sm:grid-cols-2 sm:px-10 xl:grid-cols-7">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :aria-label="__('Search the access log')" :placeholder="__('IP, token prefix or user agent')" clearable class="xl:col-span-2" />
 
         <flux:select wire:model.live="result" :aria-label="__('Filter on result')">
@@ -174,8 +174,8 @@ new #[Title('Access log')] class extends Component {
 
     <x-vault.filter-chips :chips="$this->chips" />
 
-    <div class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel" data-test="log-panel"><div class="overflow-x-auto">
-        <table class="w-full min-w-[760px] text-start text-small [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+    <div class="-mx-6 overflow-hidden border-b border-border bg-surface sm:-mx-10" data-test="log-panel"><div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-start text-small [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
             <thead>
                 <tr class="bg-surface-sunken text-caption text-ink-subtle">
                     <th scope="col" class="px-4 py-2.5 text-start font-medium">{{ __('Time') }}</th>
@@ -219,6 +219,6 @@ new #[Title('Access log')] class extends Component {
             </tbody>
         </table>
         </div>
-        <x-vault.pagination-bar :paginator="$this->logs" class="border-t border-border px-4 py-3" />
+        <x-vault.pagination-bar :paginator="$this->logs" class="border-t border-border px-6 py-3 sm:px-10" />
     </div>
 </section>

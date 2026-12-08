@@ -44,7 +44,7 @@ class ComposerAuthController extends Controller
         $request->attributes->set(RequestAttributes::ACCESS_RESULT, AccessResult::Ok);
 
         try {
-            $body = $this->composerAuthBuilder->build($linkedProject);
+            $body = $this->composerAuthBuilder->build($linkedProject, localOnly: $token->isLocal());
         } catch (DecryptionFailedException $exception) {
             report($exception);
 

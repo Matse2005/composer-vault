@@ -2,7 +2,7 @@
 
 @php
     $tag = $href ? 'a' : 'div';
-    $tint = $danger ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent';
+    $tint = $danger ? 'text-danger' : 'text-ink-subtle';
     $points = null;
 
     if (is_array($series) && count($series) > 1) {
@@ -18,11 +18,11 @@
     }
 @endphp
 
-<{{ $tag }} @if ($href) href="{{ $href }}" wire:navigate @endif {{ $attributes->class('group relative flex flex-col gap-3 overflow-hidden rounded-panel border border-border bg-surface p-5 text-ink no-underline shadow-panel transition duration-150 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-gradient-to-r before:from-accent/70 before:to-transparent hover:-translate-y-px hover:shadow-lift') }}>
+<{{ $tag }} @if ($href) href="{{ $href }}" wire:navigate @endif {{ $attributes->class('group relative flex flex-col gap-3 bg-surface p-6 text-ink no-underline transition-colors duration-150 hover:bg-surface-hover sm:p-8') }}>
     <div class="flex min-h-8 items-start justify-between gap-3">
         <span class="text-[11px] font-semibold uppercase leading-4 tracking-[0.07em] text-ink-subtle">{{ $label }}</span>
         @if ($icon)
-            <span class="flex size-8 items-center justify-center rounded-card {{ $tint }}">
+            <span class="flex size-8 items-center justify-center {{ $tint }}">
                 <flux:icon :name="$icon" class="size-4" />
             </span>
         @endif

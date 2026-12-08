@@ -23,15 +23,16 @@ Out of scope for version 1:
 
 - Application secrets such as `.env` values.
 - Package mirroring or proxying.
-- Admin roles and permission levels.
+- Serving the plugin from the server as a Composer repository. The plugin is distributed only through Packagist, so a compromised vault can never serve plugin code to deploy servers.
+- Roles, SSO, compliance tooling and dashboard settings are no longer out of scope: they are part of 1.0.0 through [phase 8](server/08-sso-and-compliance.md) and [phase 9](server/09-dashboard-settings-and-permissions.md). [Phase 10](server/10-design-and-project-credentials.md) changes credentials to belong to one project and redesigns the UI.
 - External KMS backends (the interface is prepared for them).
 
 ## Decisions
 
 | Topic | Decision |
 |---|---|
-| Server | Laravel 12, Livewire, Flux UI free, Tailwind |
-| PHP | 8.2 minimum for server and plugin |
+| Server | Laravel 13, Livewire 4, Flux UI free, Tailwind |
+| PHP | Server 8.5 minimum, plugin 8.2 and up |
 | Client | Per-project Composer plugin, plus a curl-friendly endpoint |
 | Server authentication | One token per server or pipeline, optional IP allowlist |
 | Token location | Real environment variable first, then the project `.env` |
@@ -122,11 +123,13 @@ Known limitation: the plugin cannot help before it is in `vendor/`, so the first
 - `created_at`
 - Pruned after 90 days.
 
-`audit_logs`
+Audit log: the `spatie/laravel-activitylog` table, extended with:
 
-- `user_id`, `action`, `subject_type`, `subject_id`, `changes` (never secret values)
-- `previous_hash`, `hash` (hash chain)
-- `created_at`
+- `sequence`, `previous_hash`, `hash` (hash chain), `ip`
+- a separate `audit_log_head` row that holds the latest sequence and hash
+- properties never contain secret values
+
+Monitoring uses `spatie/laravel-health`; `vault:doctor` wraps its checks. See the [package review](server/packages-review.md).
 
 ## Tokens
 
@@ -198,7 +201,7 @@ Target: a standard Laravel deploy on Forge, VitoDeploy or a VPS.
 3. Log in and set up 2FA (forced).
 4. Run `php artisan vault:doctor` and fix anything it reports.
 
-Requirements: PHP 8.2 with the sodium extension, SQLite, MySQL or PostgreSQL, HTTPS. No queue worker or Redis needed.
+Requirements: PHP 8.5 with the sodium extension, SQLite, MySQL or PostgreSQL, HTTPS. No queue worker or Redis needed.
 
 `vault:doctor` checks:
 
@@ -243,4 +246,4 @@ Plugin (PHPUnit):
 ## Open points
 
 - Final product and vendor name (`composer-vault` is a working name; check Packagist and GitHub for conflicts).
-- Passkey (WebAuthn) login for admins, after version 1.
+- Passkey (WebAuthn) login: the Livewire starter kit already ships Fortify passkeys, so version 1 keeps them. A confirmed TOTP setup or at least one passkey satisfies the mandatory second factor (see phase 4 plan).

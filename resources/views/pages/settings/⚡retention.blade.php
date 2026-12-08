@@ -74,36 +74,27 @@ new #[Title('Retention')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout>
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Retention') }}</flux:heading>
-        <flux:text class="mt-2">
-            {{ __('How long each kind of data is kept. A nightly task deletes what is older. The minimums protect against losing evidence by accident; they are not legal requirements, and the right period is your decision.') }}
-        </flux:text>
-    </div>
-
-    <form wire:submit="save" class="space-y-6">
-        <div>
-            <flux:input wire:model.live.debounce.500ms="accessLogDays" type="number" min="30" :label="__('Access log in days')" />
-            <flux:text class="mt-1 text-xs">{{ __('Access log rows older than :days days are deleted daily.', ['days' => (int) $accessLogDays]) }}</flux:text>
+<x-vault.settings-layout :heading="__('Retention')" :subheading="__('How long each kind of data is kept. A nightly task deletes what is older. The minimums protect against losing evidence by accident; they are not legal requirements, and the right period is your decision.')">
+    <form wire:submit="save" class="flex flex-col border-b border-border py-4">
+        <x-vault.settings-row :label="__('Access log in days')" for="retention-access-log" :description="__('Access log rows older than :days days are deleted daily.', ['days' => (int) $accessLogDays])">
+            <flux:input id="retention-access-log" wire:model.live.debounce.500ms="accessLogDays" type="number" min="30" />
             <flux:error name="accessLogDays" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model.live.debounce.500ms="auditLogDays" type="number" min="90" :label="__('Audit log in days')" />
-            <flux:text class="mt-1 text-xs" data-test="audit-consequence">
-                {{ __('Audit entries older than :days days are deleted daily. The next run deletes :count entries. The hash chain stays verifiable from a checkpoint.', ['days' => (int) $auditLogDays, 'count' => $this->auditEntriesAffected()]) }}
-            </flux:text>
+        <x-vault.settings-row :label="__('Audit log in days')" for="retention-audit-log" data-test="audit-consequence" :description="__('Audit entries older than :days days are deleted daily. The next run deletes :count entries. The hash chain stays verifiable from a checkpoint.', ['days' => (int) $auditLogDays, 'count' => $this->auditEntriesAffected()])">
+            <flux:input id="retention-audit-log" wire:model.live.debounce.500ms="auditLogDays" type="number" min="90" />
             <flux:error name="auditLogDays" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model="invitationDays" type="number" min="1" :label="__('Invitations in days')" />
-            <flux:text class="mt-1 text-xs">{{ __('Invitations are deleted this many days after they expired, were accepted or were revoked.') }}</flux:text>
+        <x-vault.settings-row :label="__('Invitations in days')" for="retention-invitations" :description="__('Invitations are deleted this many days after they expired, were accepted or were revoked.')">
+            <flux:input id="retention-invitations" wire:model="invitationDays" type="number" min="1" />
             <flux:error name="invitationDays" />
-        </div>
+        </x-vault.settings-row>
 
-        <x-vault.save-bar />
+        <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            <span wire:dirty class="text-small text-ink-muted">{{ __('Unsaved changes') }}</span>
+        </x-vault.settings-actions>
     </form>
 
     <flux:modal name="confirm-retention" class="min-w-[22rem] max-w-md">

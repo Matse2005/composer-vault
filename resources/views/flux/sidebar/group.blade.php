@@ -89,15 +89,15 @@
     <?php endif; ?>
 
 <?php elseif ($heading): ?>
-    <div {{ $attributes->class('flex flex-col gap-px in-data-flux-sidebar-collapsed-desktop:hidden') }} data-flux-sidebar-group>
-        <div class="px-2.5 pb-2 pt-1 text-[11px] font-semibold uppercase leading-none tracking-[0.09em] text-ink-subtle/80 truncate">{{ $heading }}</div>
+    <div {{ $attributes->class('flex flex-col border-b border-border in-data-flux-sidebar-collapsed-desktop:hidden') }} data-flux-sidebar-group>
+        <div class="px-5 py-3 text-xs font-semibold uppercase leading-4 tracking-wider text-ink-subtle truncate">{{ $heading }}</div>
 
         <div class="flex flex-col min-w-0">
             {{ $slot }}
         </div>
     </div>
 <?php else: ?>
-    <div {{ $attributes->class('flex flex-col gap-px in-data-flux-sidebar-collapsed-desktop:hidden') }} data-flux-sidebar-group>
+    <div {{ $attributes->class('flex flex-col border-b border-border in-data-flux-sidebar-collapsed-desktop:hidden') }} data-flux-sidebar-group>
         {{ $slot }}
     </div>
 <?php endif; ?>

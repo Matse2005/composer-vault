@@ -62,7 +62,7 @@ it('creates a credential in the project through the action with an encrypted sec
         ->and($credential->project_id)->toBe($this->project->id)
         ->and(json_encode(DB::table('credentials')->first()))->not->toContain('plaintext-secret-marker');
 
-    $component->assertRedirect(route('credentials.edit', [$this->project, $credential]));
+    $component->assertRedirect(route('projects.show', $this->project));
 
     $entry = AuditEntry::query()->where('event', 'credential_created')->sole();
 

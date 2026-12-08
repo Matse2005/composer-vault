@@ -38,7 +38,7 @@ it('shows the invitation form with the email address as read-only', function () 
     expect($response->getContent())->toMatch('/<input[^>]*(readonly|disabled)[^>]*new\.admin@example\.com|new\.admin@example\.com[^>]*(readonly|disabled)/');
 });
 
-it('creates the admin, logs in and redirects to the security page', function () {
+it('creates the admin, logs in and redirects to the second factor setup page', function () {
     [$invitation, $token] = invitationWithToken('new.admin@example.com');
     $sessionIdBefore = session()->getId();
 
@@ -48,7 +48,7 @@ it('creates the admin, logs in and redirects to the security page', function () 
         ->set('password_confirmation', 'a-Strong-pass-123')
         ->call('accept')
         ->assertHasNoErrors()
-        ->assertRedirect(route('security.edit'));
+        ->assertRedirect(route('second-factor.setup'));
 
     $user = User::query()->where('email', 'new.admin@example.com')->sole();
 
@@ -67,7 +67,7 @@ it('sends the new admin on to set up a second factor', function () {
         ->set('password_confirmation', 'a-Strong-pass-123')
         ->call('accept');
 
-    $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
+    $this->get(route('dashboard'))->assertRedirect(route('second-factor.setup'));
 });
 
 it('rejects a password that is not confirmed or a missing name and creates no user', function (string $name, string $password, string $confirmation, string $field) {

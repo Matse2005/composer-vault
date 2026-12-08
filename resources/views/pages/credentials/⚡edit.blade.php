@@ -23,11 +23,6 @@ new #[Title('Credential')] class extends Component {
 
     public string $targetProjectId = '';
 
-    /**
-     * True when the component is the set of modals of one credential row on the project page instead of a page.
-     */
-    public bool $modal = false;
-
     public function mount(Project $project, Credential $credential): void
     {
         abort_unless(auth()->user()?->canAccessProject($project), 404);
@@ -38,6 +33,7 @@ new #[Title('Credential')] class extends Component {
         $this->host = $credential->host;
         $this->username = (string) $credential->username;
         $this->notes = (string) $credential->notes;
+        $this->availableLocally = (bool) $credential->available_locally;
     }
 
     #[Computed]
@@ -93,13 +89,7 @@ new #[Title('Credential')] class extends Component {
 
         session()->flash('flash', __('Credential saved.'));
 
-        if ($this->modal) {
-            $this->redirectRoute('projects.show', $this->credential->project_id, navigate: true);
-
-            return;
-        }
-
-        $this->redirectRoute('credentials.edit', [$this->credential->project_id, $this->credential], navigate: true);
+        $this->redirectRoute('projects.show', $this->credential->project_id, navigate: true);
     }
 
     public function move(MoveCredential $moveCredential): void
@@ -136,7 +126,6 @@ new #[Title('Credential')] class extends Component {
 }; ?>
 
 <div>
-@if ($modal)
     <div>
         <flux:modal :name="$this->modalName('edit')" class="w-full md:w-[34rem]">
             <form wire:submit="save" class="space-y-6" data-test="credential-edit-form">
@@ -241,69 +230,4 @@ new #[Title('Credential')] class extends Component {
             </div>
         </flux:modal>
     </div>
-@else
-    <section class="w-full max-w-2xl space-y-10">
-        <div class="space-y-1">
-            <flux:text><flux:link :href="route('projects.show', $this->credential->project)" wire:navigate>{{ $this->credential->project->name }}</flux:link></flux:text>
-            <flux:heading size="xl" level="1">{{ $this->credential->name }}</flux:heading>
-            <flux:text>
-                {{ __('Secret last changed') }}
-                <span title="{{ $this->credential->secret_changed_at }}">{{ $this->credential->secret_changed_at->diffForHumans() }}</span>
-            </flux:text>
-        </div>
-
-        <form wire:submit="save" class="space-y-6">
-            <x-credential-fields
-                :types="CredentialType::cases()"
-                :requires-username="$this->requiresUsername"
-                :secret-help="__('Leave empty to keep the current secret.')"
-            />
-
-            <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
-        </form>
-
-        @if ($this->otherProjects->isNotEmpty())
-            <form wire:submit="move" class="space-y-4 rounded-panel border border-border bg-surface shadow-panel p-5">
-                <flux:heading size="lg" level="2">{{ __('Move to another project') }}</flux:heading>
-                <flux:text>{{ __('The secret moves with the credential and stays unchanged. The target project must not have a credential for this host yet.') }}</flux:text>
-
-                <flux:select wire:model="targetProjectId" :label="__('Project')">
-                    <flux:select.option value="">{{ __('Choose a project') }}</flux:select.option>
-                    @foreach ($this->otherProjects as $project)
-                        <flux:select.option :value="$project->id">{{ $project->name }} ({{ $project->slug }})</flux:select.option>
-                    @endforeach
-                </flux:select>
-                <flux:error name="targetProjectId" />
-
-                <flux:button type="submit">{{ __('Move credential') }}</flux:button>
-            </form>
-        @endif
-
-        <div class="space-y-4 rounded-panel border border-danger/30 bg-surface p-5">
-            <flux:heading size="lg" level="2">{{ __('Delete credential') }}</flux:heading>
-            <flux:text>{{ __('Servers that fetch this project stop receiving this credential.') }}</flux:text>
-
-            <flux:modal.trigger name="delete-credential">
-                <flux:button variant="danger">{{ __('Delete credential') }}</flux:button>
-            </flux:modal.trigger>
-        </div>
-
-        <flux:modal name="delete-credential" class="min-w-[22rem] max-w-md">
-            <div class="space-y-6">
-                <div>
-                    <flux:heading size="lg">{{ __('Delete this credential?') }}</flux:heading>
-                    <flux:text class="mt-2">{{ __('The secret is removed for good. This cannot be undone.') }}</flux:text>
-                    <flux:text class="mt-2">{{ __('Servers using a token of :project lose this credential.', ['project' => $this->credential->project->name]) }}</flux:text>
-                </div>
-
-                <div class="flex justify-end gap-2">
-                    <flux:modal.close>
-                        <flux:button variant="ghost">{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button wire:click="delete" variant="danger">{{ __('Delete credential') }}</flux:button>
-                </div>
-            </div>
-        </flux:modal>
-    </section>
-@endif
 </div>

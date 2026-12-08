@@ -180,7 +180,7 @@ new #[Title('Incidents')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
+<section class="w-full">
     <x-vault.page-header :title="__('Incidents')" :description="__('Emergency actions and the records of security incidents.')">
         <x-slot:actions>
             <flux:modal.trigger name="new-incident">
@@ -190,10 +190,12 @@ new #[Title('Incidents')] class extends Component {
     </x-vault.page-header>
 
     @if ($result)
-        <flux:callout variant="success" icon="check-circle" data-test="result"><flux:callout.text>{{ $result }}</flux:callout.text></flux:callout>
+        <div class="-mx-6 border-b border-border px-6 py-3 sm:-mx-10 sm:px-10">
+            <flux:callout variant="success" icon="check-circle" data-test="result"><flux:callout.text>{{ $result }}</flux:callout.text></flux:callout>
+        </div>
     @endif
 
-    <section class="relative space-y-4 overflow-hidden rounded-panel border border-danger/20 bg-[linear-gradient(135deg,#fdf3f3_0%,#ffffff_55%)] p-5 shadow-panel before:absolute before:inset-y-0 before:start-0 before:w-1 before:bg-danger" data-test="emergency-actions">
+    <section class="-mx-6 space-y-4 border-b border-border px-6 py-6 sm:-mx-10 sm:px-10" data-test="emergency-actions">
         <flux:heading size="lg" level="2">{{ __('Emergency actions') }}</flux:heading>
         <flux:text>{{ __('Each action asks you to type a word first. Every action is audited with the number of items it affected.') }}</flux:text>
 

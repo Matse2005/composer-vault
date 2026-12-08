@@ -113,50 +113,45 @@ new #[Title('Security')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout>
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Security') }}</flux:heading>
-        <flux:text class="mt-2">{{ __('Limits that apply to every admin. They narrow the window in which a person who left can still use the vault.') }}</flux:text>
-    </div>
-
-    <form wire:submit="save" class="space-y-6">
-        <div>
-            <flux:input wire:model="adminAllowedIps" :label="__('Admin IP allowlist')" :description="__('Comma separated IP addresses or CIDR ranges that may reach the admin interface. Empty allows every address. Behind a proxy, TRUSTED_PROXIES must be set.')" :disabled="$this->isLocked('admin.allowed_ips')" />
+<x-vault.settings-layout :heading="__('Security')" :subheading="__('Limits that apply to every admin. They narrow the window in which a person who left can still use the vault.')">
+    <form wire:submit="save" class="flex flex-col border-b border-border py-4">
+        <x-vault.settings-row :label="__('Admin IP allowlist')" for="access-allowed-ips" :description="__('Comma separated IP addresses or CIDR ranges that may reach the admin interface. Empty allows every address. Behind a proxy, TRUSTED_PROXIES must be set.')">
+            <flux:input id="access-allowed-ips" wire:model="adminAllowedIps" :disabled="$this->isLocked('admin.allowed_ips')" />
             <x-setting-source setting="admin.allowed_ips" />
             <flux:error name="adminAllowedIps" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:switch wire:model="breakGlassBypass" :label="__('Break-glass Owners bypass the IP allowlist')" :disabled="$this->isLocked('security.break_glass_bypasses_ip_allowlist')" />
+        <x-vault.settings-row :label="__('Break-glass Owners bypass the IP allowlist')">
+            <flux:switch wire:model="breakGlassBypass" :aria-label="__('Break-glass Owners bypass the IP allowlist')" :disabled="$this->isLocked('security.break_glass_bypasses_ip_allowlist')" />
             <x-setting-source setting="security.break_glass_bypasses_ip_allowlist" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model="sessionIdleMinutes" type="number" min="5" max="1440" :label="__('Session idle timeout in minutes')" :disabled="$this->isLocked('security.session_idle_minutes')" />
+        <x-vault.settings-row :label="__('Session idle timeout in minutes')" for="access-idle">
+            <flux:input id="access-idle" wire:model="sessionIdleMinutes" type="number" min="5" max="1440" :disabled="$this->isLocked('security.session_idle_minutes')" />
             <x-setting-source setting="security.session_idle_minutes" />
             <flux:error name="sessionIdleMinutes" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model="sessionAbsoluteHours" type="number" min="1" max="720" :label="__('Session lifetime in hours')" :description="__('A session ends this long after the login, however active it is. With single sign-on this forces a new check at the identity provider.')" :disabled="$this->isLocked('security.session_absolute_hours')" />
+        <x-vault.settings-row :label="__('Session lifetime in hours')" for="access-lifetime" :description="__('A session ends this long after the login, however active it is. With single sign-on this forces a new check at the identity provider.')">
+            <flux:input id="access-lifetime" wire:model="sessionAbsoluteHours" type="number" min="1" max="720" :disabled="$this->isLocked('security.session_absolute_hours')" />
             <x-setting-source setting="security.session_absolute_hours" />
             <flux:error name="sessionAbsoluteHours" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model="inactiveDeactivateDays" type="number" min="7" max="3650" :label="__('Deactivate after inactivity in days')" :description="__('An admin who has not logged in for this long is deactivated every night. Break-glass accounts and the last Owner are skipped.')" :disabled="$this->isLocked('security.inactive_deactivate_days')" />
+        <x-vault.settings-row :label="__('Deactivate after inactivity in days')" for="access-inactive" :description="__('An admin who has not logged in for this long is deactivated every night. Break-glass accounts and the last Owner are skipped.')">
+            <flux:input id="access-inactive" wire:model="inactiveDeactivateDays" type="number" min="7" max="3650" :disabled="$this->isLocked('security.inactive_deactivate_days')" />
             <x-setting-source setting="security.inactive_deactivate_days" />
             <flux:error name="inactiveDeactivateDays" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:input wire:model="invitationExpireHours" type="number" min="1" max="720" :label="__('Invitation lifetime in hours')" :disabled="$this->isLocked('invitations.expire_hours')" />
+        <x-vault.settings-row :label="__('Invitation lifetime in hours')" for="access-invitation">
+            <flux:input id="access-invitation" wire:model="invitationExpireHours" type="number" min="1" max="720" :disabled="$this->isLocked('invitations.expire_hours')" />
             <x-setting-source setting="invitations.expire_hours" />
             <flux:error name="invitationExpireHours" />
-        </div>
+        </x-vault.settings-row>
 
-        <div>
-            <flux:select wire:model="securityLogChannel" :label="__('Security log channel')" :description="__('Every audit entry and every failed API access is also written to this log channel as one JSON line, for a SIEM. The lines hold no names and no audit details.')" :disabled="$this->isLocked('security.log_channel')">
+        <x-vault.settings-row :label="__('Security log channel')" for="access-log-channel" :description="__('Every audit entry and every failed API access is also written to this log channel as one JSON line, for a SIEM. The lines hold no names and no audit details.')">
+            <flux:select id="access-log-channel" wire:model="securityLogChannel" :disabled="$this->isLocked('security.log_channel')">
                 <flux:select.option value="">{{ __('Off') }}</flux:select.option>
                 @foreach ($this->channels() as $channel)
                     <flux:select.option :value="$channel">{{ $channel }}</flux:select.option>
@@ -164,22 +159,19 @@ new #[Title('Security')] class extends Component {
             </flux:select>
             <x-setting-source setting="security.log_channel" />
             <flux:error name="securityLogChannel" />
-        </div>
+        </x-vault.settings-row>
 
         @can('approval.manage')
-            <div>
-                <flux:switch wire:model="approvalEnabled" :label="__('Require a second Owner to approve critical changes')" />
+            <x-vault.settings-row :label="__('Require a second Owner to approve critical changes')" :description="__('Critical changes: single sign-on, retention, the admin IP allowlist, role permissions and giving the Owner role. They wait for another Owner for 24 hours. With one active Owner they apply directly.').(app(\App\Vault\Settings\ChangeApproval::class)->isOnWithOneOwner() ? ' '.__('Approval is on, but there is only one active Owner, so changes apply directly now.') : '')">
+                <flux:switch wire:model="approvalEnabled" :aria-label="__('Require a second Owner to approve critical changes')" />
                 <x-setting-source setting="approval.enabled" />
-                <flux:text class="mt-1 text-xs">
-                    {{ __('Critical changes: single sign-on, retention, the admin IP allowlist, role permissions and giving the Owner role. They wait for another Owner for 24 hours. With one active Owner they apply directly.') }}
-                    @if (app(\App\Vault\Settings\ChangeApproval::class)->isOnWithOneOwner())
-                        {{ __('Approval is on, but there is only one active Owner, so changes apply directly now.') }}
-                    @endif
-                </flux:text>
-            </div>
+            </x-vault.settings-row>
         @endcan
 
-        <x-vault.save-bar />
+        <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            <span wire:dirty class="text-small text-ink-muted">{{ __('Unsaved changes') }}</span>
+        </x-vault.settings-actions>
     </form>
 
     <flux:modal name="confirm-lockout" class="min-w-[22rem] max-w-md">

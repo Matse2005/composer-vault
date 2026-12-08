@@ -46,7 +46,7 @@ it('sets the headers on a redirect and on a Livewire page too', function () {
     $this->withSession(['auth.password_confirmed_at' => time()]);
 
     $redirect = $this->get('/settings')->assertRedirect();
-    $page = $this->get('/settings/appearance')->assertOk();
+    $page = $this->get('/settings/profile')->assertOk();
 
     expect($redirect->headers->get('X-Frame-Options'))->toBe('DENY')
         ->and($page->headers->get('X-Frame-Options'))->toBe('DENY')

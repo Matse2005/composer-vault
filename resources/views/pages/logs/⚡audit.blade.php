@@ -160,7 +160,7 @@ new #[Title('Audit log')] class extends Component {
 
         return match (true) {
             $subject instanceof Project && $canProjects => route('projects.show', $subject),
-            $subject instanceof Credential && $canCredentials => route('credentials.edit', [$subject->project_id, $subject]),
+            $subject instanceof Credential && $canCredentials => route('projects.show', $subject->project_id),
             $subject instanceof AccessToken && $canTokens => route('tokens.show', [$subject->project_id, $subject]),
             ($subject instanceof Invitation || $subject instanceof User) && $canManageAdmins => route('admins.index'),
             default => null,
@@ -168,7 +168,7 @@ new #[Title('Audit log')] class extends Component {
     }
 }; ?>
 
-<section class="w-full space-y-6">
+<section class="w-full">
     <x-vault.page-header :title="__('Audit log')" :description="__('Every change made by a user, in order. Entries are chained, so edits and deletions are detected.')">
         <x-slot:actions>
             <flux:button wire:click="verifyChain" icon="shield-check">{{ __('Verify chain') }}</flux:button>
@@ -176,12 +176,14 @@ new #[Title('Audit log')] class extends Component {
     </x-vault.page-header>
 
     @if ($verification)
+        <div class="-mx-6 border-b border-border px-6 py-3 sm:-mx-10 sm:px-10">
         <flux:callout :variant="$chainBroken ? 'danger' : 'success'" :icon="$chainBroken ? 'x-circle' : 'check-circle'" data-test="chain-verification">
             <flux:callout.heading>{{ $verification }}</flux:callout.heading>
         </flux:callout>
+        </div>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="-mx-6 grid gap-4 border-b border-border px-6 py-4 sm:-mx-10 sm:grid-cols-3 sm:px-10">
         <flux:select wire:model.live="action" :aria-label="__('Filter on action')">
             <flux:select.option value="">{{ __('All actions') }}</flux:select.option>
             @foreach (AuditAction::cases() as $case)
@@ -207,8 +209,8 @@ new #[Title('Audit log')] class extends Component {
 
     <x-vault.filter-chips :chips="$this->chips" />
 
-    <div class="overflow-hidden rounded-panel border border-border bg-surface shadow-panel" data-test="log-panel"><div class="overflow-x-auto">
-        <table class="w-full min-w-[760px] text-start text-small [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-4 [&_td]:py-3 [&_thead]:bg-surface-sunken">
+    <div class="-mx-6 overflow-hidden border-b border-border bg-surface sm:-mx-10" data-test="log-panel"><div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-start text-small [&_th]:px-5 [&_th]:py-2.5 [&_th]:text-start [&_th]:text-caption [&_th]:font-semibold [&_th]:text-ink-muted [&_td]:px-5 [&_td]:py-3 [&_thead]:bg-surface-sunken [&_td:first-child]:ps-6 [&_th:first-child]:ps-6 sm:[&_td:first-child]:ps-10 sm:[&_th:first-child]:ps-10">
             <thead>
                 <tr class="bg-surface-sunken text-caption text-ink-subtle">
                     <th scope="col" class="px-4 py-2.5 text-start font-medium">#</th>
@@ -268,6 +270,6 @@ new #[Title('Audit log')] class extends Component {
             @endforelse
         </table>
         </div>
-        <x-vault.pagination-bar :paginator="$this->entries" class="border-t border-border px-4 py-3" />
+        <x-vault.pagination-bar :paginator="$this->entries" class="border-t border-border px-6 py-3 sm:px-10" />
     </div>
 </section>

@@ -54,7 +54,7 @@ it('links a subject that still exists to its page', function () {
 
     Livewire::test('pages::logs.audit')
         ->assertSee(route('projects.show', $project), false)
-        ->assertSee(route('credentials.edit', [$credential->project_id, $credential]), false)
+        ->assertSee(route('projects.show', $credential->project_id), false)
         ->assertSee(route('tokens.show', [$token->project_id, $token]), false);
 });
 

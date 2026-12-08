@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Http\Controllers\SsoController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -33,7 +34,7 @@ class SecurityTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
+            ->withSession(['auth.password_confirmed_at' => time(), SsoController::SECOND_FACTOR_KEY => true])
             ->get(route('security.edit'));
 
         $response->assertOk();
@@ -49,6 +50,7 @@ class SecurityTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
+            ->withSession([SsoController::SECOND_FACTOR_KEY => true])
             ->get(route('security.edit'));
 
         $response->assertRedirect(route('password.confirm'));
@@ -61,7 +63,7 @@ class SecurityTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
+            ->withSession(['auth.password_confirmed_at' => time(), SsoController::SECOND_FACTOR_KEY => true])
             ->get(route('security.edit'))
             ->assertOk()
             ->assertSee('Update password')

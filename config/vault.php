@@ -212,4 +212,30 @@ return [
         'mfa_acr_values' => env('VAULT_SSO_MFA_ACR_VALUES'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Composer plugin
+    |--------------------------------------------------------------------------
+    |
+    | The Packagist package that loads the credentials of a project from the
+    | vault. The token page shows the commands to install it. The plugin is
+    | developed and released separately from the vault.
+    |
+    */
+
+    'plugin_package' => env('VAULT_PLUGIN_PACKAGE', 'matsevh/composer-vault-plugin'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Local token lifetime
+    |--------------------------------------------------------------------------
+    |
+    | The longest a local token of a developer works, counted from the day it
+    | was made. The vault enforces this on every request, whatever expiry date
+    | the token has, so a local token never becomes a permanent credential.
+    |
+    */
+
+    'local_token_max_days' => (int) env('VAULT_LOCAL_TOKEN_MAX_DAYS', 30),
+
 ];

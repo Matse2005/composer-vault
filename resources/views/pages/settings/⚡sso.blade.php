@@ -112,49 +112,40 @@ new #[Title('Single sign-on')] class extends Component {
     }
 }; ?>
 
-<x-vault.settings-layout>
-    <div>
-        <flux:heading size="lg" level="2">{{ __('Single sign-on') }}</flux:heading>
-        <flux:text class="mt-2">
-            {{ __('Let people sign in with the OpenID Connect identity provider of your company. Redirect URI to register at the provider:') }}
-            <span class="font-mono text-xs">{{ route('sso.callback') }}</span>
-        </flux:text>
-    </div>
-
+<x-vault.settings-layout :heading="__('Single sign-on')" :subheading="__('Let people sign in with the OpenID Connect identity provider of your company. Redirect URI to register at the provider:').' '.route('sso.callback')">
     @if (session('sso_test_passed'))
-        <flux:callout variant="success" icon="check-circle" data-test="test-passed"><flux:callout.text>{{ __('The test sign-in worked. You can turn on enforcement within 10 minutes.') }}</flux:callout.text></flux:callout>
+        <div class="px-6 pt-4 sm:px-10">
+            <flux:callout variant="success" icon="check-circle" data-test="test-passed"><flux:callout.text>{{ __('The test sign-in worked. You can turn on enforcement within 10 minutes.') }}</flux:callout.text></flux:callout>
+        </div>
     @elseif (session('sso_test_failed'))
-        <flux:callout variant="danger" icon="x-circle" data-test="test-failed"><flux:callout.text>{{ __('The test sign-in did not work. Check the settings, and that you sign in with the same email address as your admin account.') }}</flux:callout.text></flux:callout>
+        <div class="px-6 pt-4 sm:px-10">
+            <flux:callout variant="danger" icon="x-circle" data-test="test-failed"><flux:callout.text>{{ __('The test sign-in did not work. Check the settings, and that you sign in with the same email address as your admin account.') }}</flux:callout.text></flux:callout>
+        </div>
     @endif
 
-    <div class="flex items-center gap-3">
-        <flux:button :href="route('sso.test')" icon="beaker" :disabled="! app(\App\Vault\Sso\SsoConfig::class)->isComplete()">{{ __('Test sign-in') }}</flux:button>
-        <flux:text class="text-xs">{{ __('Save the settings first. Signs you in at the provider without logging you in again.') }}</flux:text>
-    </div>
+    <x-vault.settings-group>
+        <x-vault.settings-row :label="__('Test sign-in')" :description="__('Save the settings first. Signs you in at the provider without logging you in again.')">
+            <flux:button :href="route('sso.test')" icon="beaker" :disabled="! app(\App\Vault\Sso\SsoConfig::class)->isComplete()">{{ __('Test sign-in') }}</flux:button>
+        </x-vault.settings-row>
+    </x-vault.settings-group>
 
-    <form wire:submit="save" class="space-y-6">
+    <form wire:submit="save" class="flex flex-col border-b border-border py-4">
         @foreach ($this->switchFields() as $field => $label)
-            <div wire:key="switch-{{ $field }}">
-                <flux:switch wire:model="form.{{ $field }}" :label="__($label)" :disabled="$this->isLocked($field)" />
-                @if ($this->isLocked($field))
-                    <flux:text class="mt-1 text-xs">{{ __('Set by the environment.') }}</flux:text>
-                @endif
+            <x-vault.settings-row wire:key="switch-{{ $field }}" :label="__($label)" :description="$this->isLocked($field) ? __('Set by the environment.') : null">
+                <flux:switch wire:model="form.{{ $field }}" :aria-label="__($label)" :disabled="$this->isLocked($field)" />
                 <flux:error name="form.{{ $field }}" />
-            </div>
+            </x-vault.settings-row>
         @endforeach
 
         @foreach ($this->textFields() as $field => $label)
-            <div wire:key="text-{{ $field }}">
-                <flux:input wire:model="form.{{ $field }}" :label="__($label)" type="text" :disabled="$this->isLocked($field)" />
-                @if ($this->isLocked($field))
-                    <flux:text class="mt-1 text-xs">{{ __('Set by the environment.') }}</flux:text>
-                @endif
+            <x-vault.settings-row wire:key="text-{{ $field }}" :label="__($label)" :for="'sso-'.$field" :description="$this->isLocked($field) ? __('Set by the environment.') : null">
+                <flux:input :id="'sso-'.$field" wire:model="form.{{ $field }}" type="text" :disabled="$this->isLocked($field)" />
                 <flux:error name="form.{{ $field }}" />
-            </div>
+            </x-vault.settings-row>
         @endforeach
 
-        <div class="space-y-2">
-            <flux:input wire:model="clientSecret" :label="__('Client secret')" type="password" autocomplete="off" :disabled="$this->secretState() === 'environment'" :placeholder="$this->secretState() === 'set' ? __('Set. Type a new value to replace it.') : ''" />
+        <x-vault.settings-row :label="__('Client secret')" for="sso-client-secret">
+            <flux:input id="sso-client-secret" wire:model="clientSecret" type="password" autocomplete="off" :disabled="$this->secretState() === 'environment'" :placeholder="$this->secretState() === 'set' ? __('Set. Type a new value to replace it.') : ''" />
             <flux:text class="text-xs" data-test="secret-state">
                 @if ($this->secretState() === 'environment')
                     {{ __('Set by the environment.') }}
@@ -167,8 +158,11 @@ new #[Title('Single sign-on')] class extends Component {
             @if ($this->secretState() === 'set')
                 <flux:button size="sm" wire:click="clearSecret" wire:confirm="{{ __('Remove the client secret? Single sign-on stops working until a new one is set.') }}">{{ __('Remove secret') }}</flux:button>
             @endif
-        </div>
+        </x-vault.settings-row>
 
-        <x-vault.save-bar />
+        <x-vault.settings-actions>
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            <span wire:dirty class="text-small text-ink-muted">{{ __('Unsaved changes') }}</span>
+        </x-vault.settings-actions>
     </form>
 </x-vault.settings-layout>

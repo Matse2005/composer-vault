@@ -63,6 +63,6 @@ it('keeps the admin pages behind the second factor', function () {
 
     // Each ticket adds the routes of its own pages to this list.
     foreach (['dashboard', 'projects.index', 'projects.create', 'logs.access', 'logs.audit', 'admins.index', 'security-status'] as $name) {
-        $this->get(route($name))->assertRedirect(route('security.edit'));
+        $this->get(route($name))->assertRedirect(route('second-factor.setup'));
     }
 });

@@ -14,7 +14,7 @@ if ($stashable && $collapsible === null) {
 }
 
 $classes = Flux::classes('[grid-area:sidebar]')
-    ->add('z-1 flex flex-col gap-3.5 [:where(&)]:w-66 px-3 py-4 bg-[linear-gradient(180deg,#ffffff_0%,#fbfbfb_55%,#f6f6f6_100%)]')
+    ->add('z-1 flex flex-col gap-0 [:where(&)]:w-66 px-0 py-0 bg-surface')
     ->add('data-flux-sidebar-collapsed-desktop:w-14 data-flux-sidebar-collapsed-desktop:px-2')
     ->add('data-flux-sidebar-collapsed-desktop:cursor-e-resize rtl:data-flux-sidebar-collapsed-desktop:cursor-w-resize')
     ;

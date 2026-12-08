@@ -289,7 +289,7 @@ it('asks an admin without any second factor to set one up', function () {
 
     finishSso()->assertRedirect(route('dashboard'));
 
-    $this->get(route('projects.index'))->assertRedirect(route('security.edit'));
+    $this->get(route('projects.index'))->assertRedirect(route('second-factor.setup'));
 });
 
 it('refuses a passkey-only admin without mfa from the provider', function () {
