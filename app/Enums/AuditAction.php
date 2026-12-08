@@ -55,6 +55,8 @@ enum AuditAction: string
     case BreakGlassLogin = 'break_glass_login';
     case ProjectAccessGranted = 'project_access_granted';
     case ProjectAccessRevoked = 'project_access_revoked';
+    case DeviceLoginApproved = 'device_login_approved';
+    case DeviceLoginDenied = 'device_login_denied';
 
     /**
      * Get the short English sentence stored as the description of the entry, for example "Credential created".

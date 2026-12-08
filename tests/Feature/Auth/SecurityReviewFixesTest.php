@@ -18,11 +18,11 @@ function addReviewPasskey(User $user): void
     ]);
 }
 
-it('does not let a password login through for an admin whose only second factor is a passkey', function () {
+it('does not let a password alone through for an admin whose only second factor is a passkey', function () {
     $user = User::factory()->create();
     addReviewPasskey($user);
 
-    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
 
     $this->assertGuest();
 });

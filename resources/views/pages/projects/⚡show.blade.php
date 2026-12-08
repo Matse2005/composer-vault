@@ -179,7 +179,7 @@ new #[Title('Project')] class extends Component {
 
         return [
             'plugin' => "composer global config allow-plugins.{$package} true\ncomposer global require {$package}",
-            'login' => 'composer vault:login --project '.$this->project->slug.' --url '.rtrim(url('/'), '/'),
+            'login' => 'composer vault:login --project '.$this->project->slug.' --url '.rtrim(url('/'), '/').' --manual',
         ];
     }
 

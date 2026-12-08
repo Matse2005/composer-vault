@@ -19,6 +19,8 @@ final class ApiError
 
     public const SERVER_ERROR = 'server_error';
 
+    public const INVALID_REQUEST = 'invalid_request';
+
     /**
      * @param  array<string, string>  $headers
      */

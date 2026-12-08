@@ -238,4 +238,22 @@ return [
 
     'local_token_max_days' => (int) env('VAULT_LOCAL_TOKEN_MAX_DAYS', 30),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Device login
+    |--------------------------------------------------------------------------
+    |
+    | A developer logs in on a machine with "composer vault:login" and approves
+    | it in the browser. The login is open for ttl_seconds, and the machine
+    | asks at most once every interval_seconds whether it was approved. The
+    | session that results lasts local_token_max_days, then the developer has
+    | to log in again.
+    |
+    */
+
+    'device_login' => [
+        'ttl_seconds' => (int) env('VAULT_DEVICE_LOGIN_TTL', 600),
+        'interval_seconds' => (int) env('VAULT_DEVICE_LOGIN_INTERVAL', 5),
+    ],
+
 ];

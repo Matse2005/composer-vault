@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\AccessTokenKind;
 use App\Enums\AdminRole;
 use App\Enums\CredentialType;
 use App\Models\AccessToken;
@@ -31,38 +30,11 @@ function localTokensPage(): Testable
     return Livewire::actingAs(test()->developer)->test('pages::tokens.local');
 }
 
-it('lets a developer make a local token for a project that allows local access', function () {
-    $component = localTokensPage()
-        ->set('projectId', $this->project->id)
-        ->set('name', 'laptop')
-        ->set('days', 14)
-        ->call('save')
-        ->assertHasNoErrors();
-
-    $token = AccessToken::query()->sole();
-
-    expect($component->get('plainToken'))->toStartWith('cv_')
-        ->and($token->kind)->toBe(AccessTokenKind::Local)
-        ->and($token->created_by)->toBe($this->developer->id)
-        ->and($token->project_id)->toBe($this->project->id)
-        ->and($token->allowed_ips)->toBeNull()
-        ->and($token->expires_at->isSameDay(now()->addDays(14)))->toBeTrue()
-        ->and(AuditEntry::query()->where('event', 'token_issued')->sole()->causer_id)->toBe($this->developer->id);
-
-    $component->assertSee('composer vault:login --project webshop');
-});
-
-it('offers lifetimes up to the local maximum only', function () {
-    config(['vault.local_token_max_days' => 30]);
-
+it('shows the login commands for a project that allows local access', function () {
     localTokensPage()
         ->set('projectId', $this->project->id)
-        ->set('name', 'laptop')
-        ->set('days', 365)
-        ->call('save')
-        ->assertHasErrors(['days']);
-
-    expect(AccessToken::query()->count())->toBe(0);
+        ->assertSee('composer vault:login --project webshop')
+        ->assertSee('composer global require');
 });
 
 it('does not offer a project that does not allow local access', function () {
@@ -70,23 +42,15 @@ it('does not offer a project that does not allow local access', function () {
 
     localTokensPage()
         ->set('projectId', $this->project->id)
-        ->set('name', 'laptop')
-        ->call('save')
-        ->assertHasErrors(['projectId']);
-
-    expect(AccessToken::query()->count())->toBe(0);
+        ->assertDontSee('composer vault:login --project webshop');
 });
 
 it('does not offer a project the developer cannot open', function () {
-    $other = Project::factory()->create(['local_access_enabled' => true, 'production_addresses' => ['198.51.100.0/24']]);
+    $other = Project::factory()->create(['slug' => 'other', 'local_access_enabled' => true, 'production_addresses' => ['198.51.100.0/24']]);
 
     localTokensPage()
         ->set('projectId', $other->id)
-        ->set('name', 'laptop')
-        ->call('save')
-        ->assertHasErrors(['projectId']);
-
-    expect(AccessToken::query()->count())->toBe(0);
+        ->assertDontSee('composer vault:login --project other');
 });
 
 it('lists only the local tokens of the developer', function () {
@@ -103,7 +67,7 @@ it('lists only the local tokens of the developer', function () {
 it('lets the developer revoke their own local token', function () {
     $token = AccessToken::factory()->for($this->project)->local($this->developer)->create();
 
-    localTokensPage()->call('revoke', $token->id);
+    localTokensPage()->call('logout', $token->id);
 
     expect($token->fresh()->isRevoked())->toBeTrue()
         ->and(AuditEntry::query()->where('event', 'token_revoked')->exists())->toBeTrue();
@@ -112,7 +76,7 @@ it('lets the developer revoke their own local token', function () {
 it('does not let a developer revoke the token of someone else', function () {
     $token = AccessToken::factory()->for($this->project)->local()->create();
 
-    localTokensPage()->call('revoke', $token->id);
+    localTokensPage()->call('logout', $token->id);
 
     expect($token->fresh()->isRevoked())->toBeFalse();
 });

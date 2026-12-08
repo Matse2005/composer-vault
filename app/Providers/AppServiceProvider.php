@@ -152,6 +152,7 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('sso', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
         RateLimiter::for('invitations', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('device-login', fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip()));
 
         RateLimiter::for('vault-api', function (Request $request): Limit {
             $token = $request->attributes->get(RequestAttributes::ACCESS_TOKEN);

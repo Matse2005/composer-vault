@@ -4,6 +4,7 @@
     'label' => __('Sign in with a passkey'),
     'loadingLabel' => __('Authenticating...'),
     'separator' => __('Or continue with email'),
+    'showSeparator' => true,
 ])
 
 @assets
@@ -33,16 +34,18 @@
                    class="text-sm text-center text-danger"></p>
             </div>
 
-            <div class="relative my-6">
-                <div class="absolute inset-0 flex items-center">
-                    <div class="w-full border-t border-border"></div>
+            @if ($showSeparator)
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-border"></div>
+                    </div>
+                    <div class="relative flex justify-center text-xs uppercase">
+                        <span class="px-2 text-ink-subtle bg-white">
+                            {{ $separator }}
+                        </span>
+                    </div>
                 </div>
-                <div class="relative flex justify-center text-xs uppercase">
-                    <span class="px-2 text-ink-subtle bg-white">
-                        {{ $separator }}
-                    </span>
-                </div>
-            </div>
+            @endif
         </div>
     </template>
 </div>

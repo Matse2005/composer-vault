@@ -34,7 +34,7 @@
                 @can('tokens.local')
                 <flux:sidebar.group :heading="__('Developer')" class="grid">
                     <flux:sidebar.item icon="key" :href="route('tokens.local')" :current="request()->routeIs('tokens.local')" wire:navigate data-test="local-tokens-link">
-                        {{ __('Local tokens') }}
+                        {{ __('Local sessions') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
                 @endcan

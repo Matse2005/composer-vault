@@ -54,7 +54,7 @@ new #[Title('Token')] class extends Component {
 
         return [
             'plugin' => "composer global config allow-plugins.{$package} true\ncomposer global require {$package}",
-            'login' => 'composer vault:login --project '.$this->token->project->slug.' --url '.rtrim(url('/'), '/'),
+            'login' => 'composer vault:login --project '.$this->token->project->slug.' --url '.rtrim(url('/'), '/').' --manual',
         ];
     }
 

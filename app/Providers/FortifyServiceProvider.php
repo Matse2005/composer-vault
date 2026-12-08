@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\RedirectToSecondFactorChallenge;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Middleware\EnsureSecondFactor;
 use App\Http\Middleware\RestrictAdminIps;
+use App\Http\Requests\SecondFactorLoginRequest;
 use App\Http\Responses\SsoAwareLogoutResponse;
 use App\Models\User;
 use App\Vault\Sso\SsoConfig;
@@ -17,6 +19,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkey;
 use Laravel\Passkeys\Passkeys;
@@ -29,6 +32,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(TwoFactorLoginRequest::class, SecondFactorLoginRequest::class);
+
         $this->app->singleton(LogoutResponse::class, SsoAwareLogoutResponse::class);
     }
 
@@ -71,14 +76,12 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            // The password login only challenges for an authenticator app. An admin whose only second factor is a
-            // passkey must sign in with the passkey, or the password alone would give full access.
-            if ($user->two_factor_confirmed_at === null && $user->hasPasskeysEnabled()) {
-                return null;
-            }
-
             return $user;
         });
+
+        // An admin with an authenticator app, a passkey or both gets a second step after the password, and chooses
+        // when both exist.
+        Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectToSecondFactorChallenge::class);
 
         Passkeys::authorizeLoginUsing(fn (Request $request, PasskeyUser $user, Passkey $passkey): bool => $user instanceof User && ! $user->isDeactivated() && app(SsoConfig::class)->allowsLocalLogin($user));
     }
@@ -90,7 +93,22 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => view('pages::auth.login'));
         Fortify::verifyEmailView(fn () => view('pages::auth.verify-email'));
-        Fortify::twoFactorChallengeView(fn () => view('pages::auth.two-factor-challenge'));
+        Fortify::twoFactorChallengeView(function (Request $request) {
+            $user = User::query()->find($request->session()->get('login.id'));
+            $hasCode = $user?->two_factor_confirmed_at !== null;
+            $hasPasskey = (bool) $user?->hasPasskeysEnabled();
+            $method = $request->query('method');
+
+            if (! in_array($method, ['code', 'passkey'], true) || ($method === 'code' && ! $hasCode) || ($method === 'passkey' && ! $hasPasskey)) {
+                $method = $hasCode ? 'code' : 'passkey';
+            }
+
+            return view('pages::auth.two-factor-challenge', [
+                'method' => $method,
+                'canUseCode' => $hasCode,
+                'canUsePasskey' => $hasPasskey,
+            ]);
+        });
         Fortify::confirmPasswordView(fn () => view('pages::auth.confirm-password'));
         Fortify::resetPasswordView(fn () => view('pages::auth.reset-password'));
         Fortify::requestPasswordResetLinkView(fn () => view('pages::auth.forgot-password'));
