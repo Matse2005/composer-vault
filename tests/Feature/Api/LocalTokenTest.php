@@ -51,22 +51,24 @@ function localTokenOf(User $developer, Project $project, array $attributes = [])
     return tokenWithPlain(AccessToken::factory()->for($project)->local($developer)->state($attributes));
 }
 
-it('gives a local token the credentials marked as available locally and nothing else', function () {
+it('gives a local token all credentials of the project', function () {
     $project = localProject();
-    Credential::factory()->for($project)->ofType(CredentialType::HttpBasic)->forHost('composer.fluxui.dev')->withSecret('flux-key')->create(['username' => 'dev@example.com', 'available_locally' => true]);
-    Credential::factory()->for($project)->ofType(CredentialType::Bearer)->forHost('deploy.example.com')->withSecret('deploy-secret')->create(['available_locally' => false]);
+    Credential::factory()->for($project)->ofType(CredentialType::HttpBasic)->forHost('composer.fluxui.dev')->withSecret('flux-key')->create(['username' => 'dev@example.com']);
+    Credential::factory()->for($project)->ofType(CredentialType::Bearer)->forHost('deploy.example.com')->withSecret('deploy-secret')->create();
     [, $plain] = localTokenOf(developerOf($project), $project);
 
     $response = localTokenRequest($plain, LOCAL_TEST_DEVELOPER_ADDRESS);
 
     $response->assertOk();
-    expect($response->json())->toBe(['http-basic' => ['composer.fluxui.dev' => ['username' => 'dev@example.com', 'password' => 'flux-key']]])
-        ->and($response->getContent())->not->toContain('deploy-secret');
+    expect($response->json())->toBe([
+        'http-basic' => ['composer.fluxui.dev' => ['username' => 'dev@example.com', 'password' => 'flux-key']],
+        'bearer' => ['deploy.example.com' => 'deploy-secret'],
+    ]);
 });
 
 it('refuses a local token from a production address and logs the reason', function () {
     $project = localProject();
-    Credential::factory()->for($project)->forHost('composer.fluxui.dev')->withSecret('flux-key')->create(['available_locally' => true]);
+    Credential::factory()->for($project)->forHost('composer.fluxui.dev')->withSecret('flux-key')->create();
     [$token, $plain] = localTokenOf(developerOf($project), $project);
 
     $response = localTokenRequest($plain, LOCAL_TEST_PRODUCTION_ADDRESS);
@@ -141,7 +143,7 @@ it('refuses a local token without an owner', function () {
 
 it('does not change how a server token works from a production address', function () {
     $project = localProject();
-    Credential::factory()->for($project)->forHost('repo.magento.com')->withSecret('server-secret')->create(['available_locally' => false]);
+    Credential::factory()->for($project)->forHost('repo.magento.com')->withSecret('server-secret')->create();
     [, $plain] = tokenWithPlain(AccessToken::factory()->for($project));
 
     $response = localTokenRequest($plain, LOCAL_TEST_PRODUCTION_ADDRESS);

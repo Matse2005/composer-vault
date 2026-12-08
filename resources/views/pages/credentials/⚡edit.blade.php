@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Actions\Vault\DeleteCredential;
 use App\Actions\Vault\MoveCredential;
@@ -33,7 +33,6 @@ new #[Title('Credential')] class extends Component {
         $this->host = $credential->host;
         $this->username = (string) $credential->username;
         $this->notes = (string) $credential->notes;
-        $this->availableLocally = (bool) $credential->available_locally;
     }
 
     #[Computed]

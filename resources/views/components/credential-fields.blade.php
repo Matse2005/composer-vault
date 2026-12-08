@@ -44,11 +44,6 @@
     <flux:error name="secret" />
 </flux:field>
 
-<flux:field variant="inline">
-    <flux:checkbox wire:model="availableLocally" />
-    <flux:label>{{ __('Available on developer machines') }}</flux:label>
-    <flux:description>{{ __('Local tokens of developers receive this credential. Leave it off for credentials that only a server may hold, such as a deploy key.') }}</flux:description>
-</flux:field>
 
 <flux:field>
     <flux:label>{{ __('Notes') }}</flux:label>

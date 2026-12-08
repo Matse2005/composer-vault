@@ -121,9 +121,9 @@ it('gives an approved machine a local session that lasts the local maximum', fun
         ->and($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-it('lets the session fetch only the credentials marked for developer machines', function () {
-    Credential::factory()->for($this->project)->forHost('composer.fluxui.dev')->create(['available_locally' => true]);
-    Credential::factory()->for($this->project)->forHost('repo.magento.com')->create(['available_locally' => false]);
+it('lets the session fetch all credentials of the project', function () {
+    Credential::factory()->for($this->project)->forHost('composer.fluxui.dev')->create();
+    Credential::factory()->for($this->project)->forHost('repo.magento.com')->create();
     approvedDeviceLogin();
 
     $plain = pollDeviceLogin()->json('token');
@@ -133,7 +133,7 @@ it('lets the session fetch only the credentials marked for developer machines', 
         ->withServerVariables(['REMOTE_ADDR' => DEVICE_TEST_DEVELOPER_IP])
         ->getJson('/api/v1/projects/shop/composer-auth')
         ->assertOk()
-        ->assertJsonMissing(['repo.magento.com']);
+        ->assertJsonStructure(['http-basic' => ['composer.fluxui.dev', 'repo.magento.com']]);
 });
 
 it('works once: a second poll with the same device code gets nothing', function () {

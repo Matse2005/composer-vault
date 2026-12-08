@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Actions\Vault\ChangeProjectAccess;
 use App\Actions\Vault\DeleteProject;
@@ -538,7 +538,7 @@ new #[Title('Project')] class extends Component {
                 </flux:field>
 
                 <div class="space-y-3 border-t border-border pt-4" data-test="local-access">
-                    <flux:switch wire:model.live="localAccessEnabled" :label="__('Local access for developers')" :description="__('Developers make their own local token for this project. It only returns credentials marked as available locally, and it expires after :days days at most.', ['days' => config('vault.local_token_max_days')])" />
+                    <flux:switch wire:model.live="localAccessEnabled" :label="__('Local access for developers')" :description="__('Developers log in on their own machine with composer vault:login. A local session returns all credentials of the project, and it ends after :days days.', ['days' => config('vault.local_token_max_days')])" />
 
                     <flux:field>
                         <flux:label>{{ __('Production addresses') }}</flux:label>

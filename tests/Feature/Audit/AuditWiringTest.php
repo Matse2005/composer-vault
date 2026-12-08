@@ -70,7 +70,6 @@ it('audits a credential being created with exactly one entry', function () {
             'type' => 'http-basic',
             'host' => 'repo.magento.com',
             'username' => 'public-key',
-            'available_locally' => false,
             'project_id' => $project->id,
             'secret' => 'changed',
         ]);

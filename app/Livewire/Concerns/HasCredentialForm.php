@@ -27,9 +27,6 @@ trait HasCredentialForm
 
     public string $username = '';
 
-    /** Whether a local token of a developer may receive this credential. */
-    public bool $availableLocally = false;
-
     public string $notes = '';
 
     public string $secret = '';
@@ -59,7 +56,6 @@ trait HasCredentialForm
             }],
             'username' => [Rule::requiredIf($this->requiresUsername), 'nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
-            'availableLocally' => ['boolean'],
             'secret' => [$secretRequired ? 'required' : 'nullable', 'string', 'max:10000'],
         ];
     }
@@ -82,7 +78,7 @@ trait HasCredentialForm
      * The attributes the actions take. A username is only kept for the types that use one.
      *
      * @param  array<string, mixed>  $validated
-     * @return array{name: string, type: string, host: string, username: string|null, notes: string|null, available_locally: bool}
+     * @return array{name: string, type: string, host: string, username: string|null, notes: string|null}
      */
     protected function credentialAttributes(array $validated): array
     {
@@ -94,7 +90,6 @@ trait HasCredentialForm
             'host' => $validated['host'],
             'username' => $requiresUsername ? $validated['username'] : null,
             'notes' => ($validated['notes'] ?? '') === '' ? null : $validated['notes'],
-            'available_locally' => (bool) ($validated['availableLocally'] ?? false),
         ];
     }
 

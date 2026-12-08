@@ -47,7 +47,6 @@ class CreateCredential
                 'type' => $credential->type,
                 'host' => $credential->host,
                 'username' => $credential->username,
-                'available_locally' => (bool) $credential->available_locally,
                 'project_id' => $project->getKey(),
                 'secret' => 'changed',
             ]);

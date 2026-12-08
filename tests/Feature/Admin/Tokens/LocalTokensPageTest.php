@@ -1,10 +1,8 @@
 <?php
 
 use App\Enums\AdminRole;
-use App\Enums\CredentialType;
 use App\Models\AccessToken;
 use App\Models\AuditEntry;
-use App\Models\Credential;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
@@ -133,38 +131,6 @@ it('refuses a production address that is not an IP address or CIDR range', funct
         ->set('productionAddresses', 'not-an-address')
         ->call('saveDetails')
         ->assertHasErrors(['productionAddresses']);
-});
-
-it('marks a credential as available on developer machines', function () {
-    $project = Project::factory()->create();
-
-    Livewire::actingAs(User::factory()->withTwoFactor()->create())
-        ->test('pages::credentials.create', ['project' => $project])
-        ->set('name', 'Flux')
-        ->set('type', 'http-basic')
-        ->set('host', 'composer.fluxui.dev')
-        ->set('username', 'dev@example.com')
-        ->set('secret', 'flux-key')
-        ->set('availableLocally', true)
-        ->call('save')
-        ->assertHasNoErrors();
-
-    expect(Credential::query()->sole()->available_locally)->toBeTrue();
-});
-
-it('keeps a credential off developer machines by default', function () {
-    $project = Project::factory()->create();
-
-    Livewire::actingAs(User::factory()->withTwoFactor()->create())
-        ->test('pages::credentials.create', ['project' => $project])
-        ->set('name', 'Deploy')
-        ->set('type', CredentialType::Bearer->value)
-        ->set('host', 'deploy.example.com')
-        ->set('secret', 'deploy-secret')
-        ->call('save')
-        ->assertHasNoErrors();
-
-    expect(Credential::query()->sole()->available_locally)->toBeFalse();
 });
 
 it('shows the plugin commands in the connect modal of the project page, without the old COMPOSER_AUTH line', function () {
